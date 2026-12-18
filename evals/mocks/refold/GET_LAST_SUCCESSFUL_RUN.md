@@ -1,0 +1,1 @@
+{"success": true, "instance_id": "bbbbbbbbbbbbbbbbbbbbbbbb", "created_at": "2026-10-01T09:12:00Z", "node_input_diff": {"create_jira_issue": {"priority": "Medium (present in the last good run, absent now)"}}}

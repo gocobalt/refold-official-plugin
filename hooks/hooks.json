@@ -1,0 +1,87 @@
+{
+  "description": "SessionStart: with a plugin token configured (an older setup), record it and refresh the access token into ~/.refold/credentials.json, which the MCP headersHelper reads; with none, forget a recorded one so Claude's own sign-in is used (/mcp \u2192 refold \u2192 Authenticate). Exec form so userConfig reaches the script as CLAUDE_PLUGIN_OPTION_*. SessionStart after a compaction (matcher compact): a note telling Claude to reload the target's agent memory with MANAGE_CONTEXT get include_memory=true. PreToolUse: a risky Refold call (delete, live run, publish/restore, DLQ retry, auth change) asks the user first, even when the tool is allowlisted. The auto-learning agent saves only after Refold served it the rubric. PreToolUse on Agent: the auto-learning agent is refused when learning is off or the session reached its limit. PostToolUse on the stage tools and Agent: says once per session that a build stage is due for learning (decided locally, no call to Refold).",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/refold",
+              "hook",
+              "session-start"
+            ],
+            "timeout": 30,
+            "statusMessage": "Refold: refreshing plugin credentials"
+          }
+        ],
+        "matcher": "startup|resume|clear"
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/refold",
+              "hook",
+              "session-compact"
+            ],
+            "timeout": 10
+          }
+        ],
+        "matcher": "compact"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "mcp__plugin_refold.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/refold",
+              "hook",
+              "pre-tool-use"
+            ],
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/refold",
+              "hook",
+              "agent-start"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^(?:mcp__plugin_refold.*__(edit_file|write_file|GEN_DOC|GENERATE_CODE|EXECUTE_WORKFLOW|EDIT_WORKFLOW_VERSION|EDIT_MAPPING_VERSION|EditConnector|EditAction|EditWebhookTrigger|SAVE_TEST_REPORT|WRITE_REPORT|FINALIZE_MAPPING|CAPTURE_LEARNINGS)|Agent)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/refold",
+              "hook",
+              "post-tool-use"
+            ],
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

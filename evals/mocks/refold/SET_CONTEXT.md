@@ -1,0 +1,5 @@
+---
+expect:
+  target: string
+---
+{"workflow_id": "aaaaaaaaaaaaaaaaaaaaaaaa", "instance_id": "cccccccccccccccccccccccc", "target_kind": "execution", "thread_id": "plugin-srv-analysis-u-eval-ex-cccccccccccccccccccccccc", "session": {"seeded": true, "workflow_name": "HubSpot → Jira sync"}, "memory": "<agent_memory version=\"93d0239e69f4\">\n# Memory\nThis is remembered context from earlier sessions. It may be stale: verify it against the live workflow and tools before relying on it.\nApply what is listed under This workflow and Project-wide; where they disagree, this workflow's memory wins.\nOpen a memory's file to read its details.\n\n## Project memory\n### This workflow\n#### Systems\n- **Jira project key** — Issues are created in the OPS project, never SUP (`/memory/project/systems/jira-project-key__aaaaaaaaaaaaaaaaaaaaaaaa.md`)\n### Project-wide\n#### Rules\n- **Failed writes go to the DLQ** — Route every failed POST/PUT payload to the DLQ workflow instead of failing the run (`/memory/project/rules/failed-writes-to-dlq.md`)\n</agent_memory>", "memory_version": "93d0239e69f4"}
