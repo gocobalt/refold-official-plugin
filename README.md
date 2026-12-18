@@ -19,6 +19,7 @@ through the shared plugin MCP server, with each agent's own tools, gates and ses
 | `/refold:test-report <workflow> [report id]` | Acceptance Testing: the latest report, or a named one, from `/refold:run-tests` or **Run all** in Refold: the verdict per criterion and what changed since the previous run. Read only. Org members, in orgs with Acceptance Testing on. |
 | `/refold:workflow-test-cases <workflow>` | Workflow Testing: read the workflow's functional specification and write its system integration test cases from it alone, then read the workflow and add component and component integration ones, into the file **Simulate ▸ Workflow Testing** shows in Refold. Runs a case only when you ask, as a test run, with mock replies for app nodes, and never changes the workflow. Org members, in orgs with Workflow Testing on. |
 | `/refold:search-knowledge` · `load-skill` · `save-playbook` · `save-skill` · `capture-learnings` · `remember <text>` | Org knowledge and memory: search the library and memory, load a skill, save an org-wide rule as a playbook (live; `save-memory`, its old name, works for one release), save an app finding to the library (pending review), review the session for library findings worth keeping, or save a note to agent memory as typed (`remember`, saved by the memory hook; Claude Code 2.1.295+). |
+| `/refold:documents [workflow or project]` | A project's documents: a workflow's plan and its approval, mappings, test reports, discovery notes, plans and runbooks. Shows one, or writes one to the project's Documents. |
 | `/refold:select-workflow` · `/refold:select-account` · `/refold:status` | Session targets and the account tools run as. |
 | `/refold:connect` · `/refold:doctor` | Sign-in, environment, server and session checks with the fix for each failure. |
 | Subagents `refold:analyst` (Haiku), `refold:fixer` (Sonnet; applies a diagnosed fix to a draft), `refold:mapper`, `refold:connector-builder`, `refold:app-extractor`, `refold:workflow-template-finder`, `refold:auto-learning` (Haiku; runs in the background and saves what a session proved about an application as library drafts) | Each works on the target its task names, never the session's (no `SET_CONTEXT`), and runs in its own context (`@agent-refold:analyst`). |
@@ -26,6 +27,7 @@ through the shared plugin MCP server, with each agent's own tools, gates and ses
 | `SessionStart` hook (`hooks/hooks.json`) | Records the conversation's session id. For an older setup's plugin token, keeps the access token fresh in `~/.refold/credentials.json`; with no token, forgets a recorded one so Claude's sign-in is used. After a compaction (matcher `compact`), tells Claude to reload the target's agent memory (`MANAGE_CONTEXT action=get include_memory=true`) when no memory block came back. |
 | Agent memory hooks (`hooks/memory.json`, Claude Code 2.1.295+) | On while the plugin is on. `mcp_tool` hooks send each prompt and AskUserQuestion answer to `MEMORY_HOOK` over the signed-in connection, with no model step; the turn end and a compaction queue the same background capture the Refold app runs, so Refold remembers per workflow what you teach it. Only your own words and picks are sent, never Claude's replies, tool output or files. Nothing is stored on a deployment that turns agent memory off; there is no per-organization switch. Turn the whole plugin off with `/plugin` to stop it. |
 | Learning hooks (`hooks/hooks.json`) | On while the `auto_learning` setting is `auto` (the default). They run on your machine and send nothing to Refold. After a tool that can mark a stage (`write_file`, `edit_file`, `GEN_DOC`, `GENERATE_CODE`, `EXECUTE_WORKFLOW`, `EDIT_WORKFLOW_VERSION`, `EDIT_MAPPING_VERSION`, `EditConnector`, `EditAction`, `EditWebhookTrigger`, `SAVE_TEST_REPORT`, `WRITE_REPORT`, `FINALIZE_MAPPING`), a hook reads the call and its result and, once per stage and session, adds one hidden line that tells Claude to save what the session proved about an application: discovery saved, process map approved, spec published, code generated, a test run passed, published, connector saved, test report saved, error analysis written, or mapping finalized. A stage reached inside a subagent is told to the main session when the subagent returns. Only a session that has called a Refold tool learns: its first Refold call is where Claude is told that it may also start learning on its own, when the session proves something reusable. The `refold:auto-learning` agent then saves drafts, pending review, to your Refold library. A second hook refuses that agent in a session that never used Refold, when learning is off, or after three runs in a session, and a third refuses its writes until Refold served it the rubric (`CAPTURE_LEARNINGS mode=auto`), which Refold refuses when your organization's Auto Learning is off. Past five drafts in a session, Claude asks once whether to review them: it shows each draft's body and approves or rejects what you decide with `REVIEW_LEARNINGS`. To turn it off, set `auto_learning` to `off` with `/plugin configure`, or turn Auto Learning off in Refold under **Settings > Agent configuration**. |
+| Document button and side panel (`hooks/ui.json`, Claude Code and Claude Desktop versions with hooks modules) | A call that saved a plan, mapping, test report, project document or the project's process map gets a button that opens it beside the chat. The panel reads the copy saved in Refold, through the same signed-in connection, and only when you open or refresh it or the plan in it changes. Older versions show no button; everything else works. |
 
 ## Setup
 
@@ -97,7 +99,9 @@ itself with the plugin's sign-in:
 | `SessionStart` after a compaction | The conversation id; the answer is the target's memory block, which Claude Code adds back to the conversation. |
 
 Refold keeps what you said with the session's target, for the memory capture, under your organization's data
-retention.
+retention. With agent memory on or off, your answers to Claude's questions about a Refold workflow are also kept in
+that workflow's decision log, and your answer to a plan's approval question is recorded on the plan with your email and
+the time. Answers in a conversation with no Refold target are not kept there.
 
 The learning hooks (`hooks/hooks.json`) are local commands: they send nothing to Refold. What they remember about a
 session (stages already announced, how many times the auto-learning agent started, the draft files it saved) stays in
@@ -144,6 +148,9 @@ agents/<name>.md             target-scoped subagents
 hooks/hooks.json             SessionStart → scripts/refold hook session-start; PreToolUse risky-call gate;
                              the learning hooks (local commands, nothing sent)
 hooks/memory.json            agent memory capture (mcp_tool hooks → MEMORY_HOOK), named by plugin.json "hooks"
+hooks/ui.json                the document button and side panel (hooks/documents.tsx), named by plugin.json "hooks"
+types/index.d.ts             the panel's state, named by plugin.json "types"
+tests/documents.test.tsx     the panel's tests (claude plugin test plugins/refold); not shipped
 scripts/refold               this plugin's handlers
 scripts/refoldlib            → ../../lib/refoldlib (shared across Refold plugins)
 ```

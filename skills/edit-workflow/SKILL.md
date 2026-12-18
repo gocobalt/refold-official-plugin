@@ -27,7 +27,8 @@ Then `SET_CONTEXT target=workflow:<id>` and confirm the name in your reply.
    workflow was modified outside this chat, `SET_CONTEXT action=refresh` before touching
    the code: never overwrite someone's edit.
 2. Read `/workspace/workflow.ts` and `/workspace/spec.md` (`read_file`) before editing.
-3. Update the spec first when the change alters behaviour (`GEN_DOC`), then the code with
+3. When the change alters behaviour, update `/workspace/spec.md` first, save it with `GEN_DOC`, and ask the exact
+   question it returns (`AskUserQuestion`, options `Approve` and `Request changes`). Then the code with
    `edit_file` — smallest diff that does the job — and `GENERATE_CODE`.
 4. Verify the changed node(s) with `RUN_NODE_IN_WORKFLOW`; a whole-workflow run only when the
    change touches the trigger or several nodes.

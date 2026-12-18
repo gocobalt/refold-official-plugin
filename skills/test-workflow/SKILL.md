@@ -34,6 +34,10 @@ Then `SET_CONTEXT target=workflow:<id>` and confirm the name in your reply.
    (`edit_file` → `GENERATE_CODE`) and re-run. Stop and ask when the fix needs
    something only the user knows (credentials, which account, real ids).
 
+5. When the workflow has acceptances (`SET_CONTEXT target=test:<id>` works and `/workspace/testing/acceptances.json`
+   lists some), the run's verdicts belong in a saved report: offer `/refold:run-tests`, which saves one. Don't write
+   the results to a file of your own.
+
 Report a table: node, status, what it sent, what came back, fixed or not. The last result decides
 whether `/refold:publish-workflow` will proceed. Draft only.
 - When you must ask, ask once, with the options listed, and wait. Never guess an id, a name or a slug.

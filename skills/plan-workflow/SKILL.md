@@ -16,9 +16,11 @@ Steps 0–1 of `/refold:build`, then stop.
   apps the user confirmed — never guess a slug, discover with `GET_EXTERNAL_ACTIONS` and ask.
   A workflow name or id → target it like `/refold:build` does and plan the change to its spec.
 - Research the trigger (`GET_AVAILABLE_EVENTS`), the actions and their fields, and the org's
-  playbooks (`SEARCH_INDEX app_slug=refold`, then each app's slug). Write `/workspace/spec.md` and publish it with `GEN_DOC` —
-  it lands on the project's Documents.
+  playbooks (`SEARCH_INDEX app_slug=refold`, then each app's slug). Write `/workspace/spec.md` with the
+  sections in `/refold/playbook/docs/implementation-plan.md` and save it with `GEN_DOC` — it lands on the
+  project's Documents.
 
-Finish by showing the spec's outline and asking the user to approve it. No code: `/refold:build`
-picks it up from here.
+Finish with a short outline (the full plan opens from the **Implementation plan** button on the GEN_DOC call), then
+ask the exact question `GEN_DOC` returned with `AskUserQuestion`, options `Approve` and `Request changes`. A
+change request → edit the plan, `GEN_DOC` again, ask again. No code: `/refold:build` picks it up from here.
 - When you must ask, ask once, with the options listed, and wait. Never guess an id, a name or a slug.

@@ -40,7 +40,8 @@ missing one. Edit the file with `edit_file` to apply their answers.
 
 ## 3. Finalize and verify
 
-`FINALIZE_MAPPING` saves the policy (it returns the `policy_id`; quote it). Then
+`FINALIZE_MAPPING` saves the policy (it returns the `policy_id`; quote it). Claude shows a **Field mapping** button on
+that call, which opens the saved mapping beside the chat. Then
 `RUN_TRANSFORMATION path=<sample file>` on one real sample and show the output; fix and
 re-finalize until it is right. `MANAGE_MAPPING_VERSION action=LIST_VERSIONS policy_id=<id>` lists
 versions; `EDIT_MAPPING_VERSION action=RESTORE` restores one if needed.

@@ -101,13 +101,25 @@ app's own folder, `/refold/<slug>/behaviours/` and `/refold/<slug>/skills/` (pag
 projection, limits). Find an app's actions with `GET_EXTERNAL_ACTIONS application_slugs=['<slug>']`.
 Then read the source once with `EXECUTE_PHANTOM_NODE` (a read or list action, never a write) and
 tell the user what came back: its fields, how many records, anything surprising.
-Show the plan to the user as a page first (in Claude Code, the Artifact tool), with a diagram of the
-workflow's steps in order (trigger, reads, branches, writes, write-back, reply), not only tables and
-lists: the user approves the flow they can see. Ask for approval with the page's link — that is the one
-approval of the plan. Only then write `/workspace/spec.md` with `write_file` and publish it with
-`GEN_DOC graph=<Mermaid of the same flow> confidence=<0-1>` (title defaults to the spec's heading). The spec records the config decision under `## Config fields` (each field, or `None` when
-the user chose fixed values); GEN_DOC refuses a spec without it. Code is refused until a spec exists.
-Create nothing (config fields included) and write no code until the user approves.
+Then write `/workspace/spec.md` with `write_file`: the plan, with the sections in
+`/refold/playbook/docs/implementation-plan.md`. It records the config decision under `## Config fields`
+(each field, or `None` when the user chose fixed values); GEN_DOC refuses a plan without it. Then save it:
+`GEN_DOC graph=<Mermaid of the same flow> confidence=<0-1>` (title defaults to the plan's heading).
+
+**The plan's one approval.** `GEN_DOC` saves the plan in Refold as a draft and returns the exact question that
+asks the user to approve it. Claude Code and Claude Desktop show an **Implementation plan** button on that call;
+it opens the saved plan beside the chat. So:
+1. Give a short outline in the chat: what starts it, a small text diagram of the workflow's steps in order
+   (trigger, reads, branches, writes, write-back, reply), what it writes where, and what happens on a failure. The
+   user approves the flow they can see. Say the full plan is behind the button. Don't make an Artifact page of the plan: the copy in
+   Refold is the one being approved.
+2. Ask the returned question with `AskUserQuestion`, word for word, options `Approve` and `Request changes`, alone
+   in its call — that is the one approval of the plan. The answer is recorded in Refold for you; a hook line confirms it.
+3. Approved → build. Anything else → settle what to change, edit `/workspace/spec.md`, `GEN_DOC` again, and ask
+   the new question it returns.
+
+Create nothing (config fields included) and write no code until the user approves. A plan you change after its
+approval needs a new one. When a build is refused for want of an approval, do what the refusal says.
 
 When no listed action does what you need, use the app's HTTP action (`action_id='httprequest'`, a raw
 call through the app's own auth): find the endpoint in the app's API docs, searching the web with your
