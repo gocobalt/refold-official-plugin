@@ -1,1 +1,0 @@
-{"success": true, "instance_id": "cccccccccccccccccccccccc", "errors": [{"node_id": "create_jira_issue", "node_type": "jira", "status": "Errored", "error": "400 Bad Request: field 'priority' is required", "attempt": 1}]}

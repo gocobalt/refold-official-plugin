@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-"""refold — the refold plugin CLI. Standard library only.
+"""refold — the refold plugin's hooks and MCP headersHelper. Standard library only.
 
-    refold hook session-start  SessionStart: with a plugin token configured (an older setup),
-                               record it and refresh the access token; with none, forget a
-                               recorded one, so Claude's own sign-in is used (the headersHelper
-                               can't read userConfig, so the hooks keep ~/.refold/credentials.json).
+    refold hook session-start  SessionStart: record which conversation this Claude process holds,
+                               so each conversation keeps its own Refold session.
     refold hook session-compact  SessionStart after a compaction: a note telling Claude to reload
                                the target's agent memory (MANAGE_CONTEXT get include_memory=true).
     refold hook pre-tool-use   PreToolUse on a Refold tool: a risky call asks the user first; the
@@ -13,44 +11,24 @@
                                is off or the session is at its limit.
     refold hook post-tool-use  PostToolUse on the stage tools and Agent: says once that a build stage
                                is due for learning. Decided here; nothing is sent to Refold.
-    refold session-header   MCP headersHelper: X-Refold-Session, and for a plugin token a fresh
-                            Authorization and X-Refold-Environment
-    refold doctor           Show the resolved connection (tokens redacted)
+    refold session-header      MCP headersHelper: X-Refold-Session only, never a token.
 
 The plugin signs in through Claude (``/mcp`` → refold → Authenticate): Claude holds the token, so
 everything that needs Refold is an MCP tool, never a script here.
 
-Only this plugin's handlers live here. Protocol, config and session identity are the shared
-``refoldlib`` (symlinked from plugins/lib).
+Only this plugin's handlers live here. Protocol, the risky-call rules, session
+identity and learning are ``refoldhooks``.
 """
 
 from __future__ import annotations
 
 import json
-import os
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from refoldlib import ClientSession, record_window, Credentials, HookEvent, HookRouter, Outcome, PluginConfig, learning, on_pre_tool_use, base_url  # noqa: E402
-
-#: What ``refold doctor`` says for the token when none is configured.
-SIGNS_IN_THROUGH_CLAUDE = "none: signs in through Claude (/mcp → refold → Authenticate)"
-
-
-def on_session_start(event: HookEvent) -> Outcome:
-    """Keep the credentials file current. With a token configured, a new one restarts the chain and
-    the access token is refreshed before the MCP connection needs it. With none, the plugin signs in
-    through Claude: a token recorded earlier is forgotten, or the headersHelper would keep sending it."""
-    record_window(event.session_id)  # partition this conversation, not the Claude process (survives --resume)
-    config = PluginConfig.from_env()
-    if config.is_set_up:
-        Credentials().seed(config.mcp_url, config.token, config.environment, server_id=config.server_id)
-    elif config.server_id and not config.token:
-        Credentials().forget_token(config.mcp_url, config.server_id)
-    return Outcome.none().with_context(learning.session_note(event), "SessionStart")
-
+from refoldhooks import HookEvent, HookRouter, Outcome, learning, on_pre_tool_use  # noqa: E402
 
 #: The note after a compaction. The org's agent memory reaches Claude in a MANAGE_CONTEXT result (``memory``),
 #: which compaction may summarise away; ``get include_memory=true`` returns it for any target. Claude Code 2.1.295+
@@ -64,8 +42,16 @@ AFTER_COMPACT_NOTE = (
 )
 
 
+def on_session_start(event: HookEvent) -> Outcome:
+    """SessionStart (startup, resume, clear): partition this conversation, not the Claude process (survives --resume)."""
+    from refoldhooks.session import record_window
+
+    record_window(event.session_id)
+    return Outcome.none().with_context(learning.session_note(event), "SessionStart")
+
+
 def on_compacted(event: HookEvent) -> Outcome:
-    """SessionStart with source ``compact``: tell Claude to reload the target's memory, and when to learn. Needs no token."""
+    """SessionStart with source ``compact``: tell Claude to reload the target's memory, and when to learn."""
     return Outcome.context(" ".join(filter(None, (AFTER_COMPACT_NOTE, learning.session_note(event)))), "SessionStart")
 
 
@@ -82,75 +68,24 @@ def build_router() -> HookRouter:
 
 
 def cmd_session_header() -> int:
-    """headersHelper contract: one JSON object of string headers on stdout.
-
-    Claude Code gives the helper the MCP URL (``CLAUDE_CODE_MCP_SERVER_URL``)
-    but not userConfig, so the token comes from ~/.refold/credentials.json
-    (kept by the hooks); the helper refreshes it when close to expiry. With no
-    plugin token recorded it sends no Authorization, and Claude signs in itself.
-    Never fails the connection: on any error it prints only what it could resolve."""
-    headers: dict[str, str] = {}
+    """headersHelper contract: one JSON object of string headers on stdout. Claude adds its own sign-in token;
+    an older setup's token in ~/.refold/credentials.json is never read. Never fails the connection."""
     try:
-        headers.update(ClientSession.resolve(wait_for_window_s=3.0).headers())
-        base = base_url(os.environ.get("CLAUDE_CODE_MCP_SERVER_URL", ""))
-        if base:
-            creds = Credentials()
-            access = creds.access_token(base)
-            if access:
-                headers["Authorization"] = f"Bearer {access}"
-            environment = str(creds.entry(base).get("environment") or "")
-            if environment:
-                headers["X-Refold-Environment"] = environment
+        from refoldhooks.session import ClientSession
+
+        headers = ClientSession.resolve(wait_for_window_s=3.0).headers()
     except Exception:  # noqa: BLE001
-        pass
+        headers = {}
     sys.stdout.write(json.dumps(headers))
     return 0
 
 
-def cmd_doctor() -> int:
-    config = PluginConfig.from_env()
-    creds = Credentials()
-    if not config.token:  # a skill's shell line gets no userConfig: use what the SessionStart hook recorded
-        config = recorded_config(config, creds) or config
-    pasted = bool(config.token or creds.entry(config.mcp_url).get("seed"))
-    if pasted:
-        ok = config.is_set_up or creds.usable(config.mcp_url)
-        token = "set" if config.token else "recorded at session start"
-    else:
-        ok = bool(config.server_id)
-        token = SIGNS_IN_THROUGH_CLAUDE if ok else "missing"
-    for key, value in (config.redacted() | {"token": token, "set_up": "yes" if ok else "no"}).items():
-        sys.stdout.write(f"{key}: {value}\n")
-    session = ClientSession.resolve()
-    sys.stdout.write(f"session: {session.id} (from {session.source})\n")
-    if pasted or not ok:
-        for key, value in creds.status(config.mcp_url).items():
-            sys.stdout.write(f"{key}: {value}\n")
-    sys.stdout.write(f"hooks: {', '.join(build_router().names)}\n")
-    return 0 if ok else 1
-
-
-def recorded_config(env_config: PluginConfig, creds: Credentials) -> PluginConfig | None:
-    """The deployment a shell without userConfig (a skill's Bash) uses: the credentials entry the
-    SessionStart hook recorded with a server id (the one entry when there is only one). Reads only."""
-    candidates = [(url, e) for url, e in creds.entries().items() if e.get("server_id")]
-    if env_config.server_id:
-        candidates = [(u, e) for u, e in candidates if u == env_config.mcp_url] or candidates
-    if not candidates:
-        return None
-    url, entry = candidates[0]
-    return PluginConfig(mcp_url=url, server_id=str(entry["server_id"]), token="", environment=str(entry.get("environment") or ""))
-
-
 def main(argv: list[str]) -> int:
-    command = argv[0] if argv else ""
-    if command == "hook":
+    if argv[:1] == ["hook"]:
         return build_router().dispatch(argv[1] if len(argv) > 1 else "")
-    if command == "session-header":
+    if argv[:1] == ["session-header"]:
         return cmd_session_header()
-    if command == "doctor":
-        return cmd_doctor()
-    sys.stderr.write("usage: refold {hook <name>|session-header|doctor}\n")
+    sys.stderr.write("usage: refold {hook <name>|session-header}\n")
     return 2
 
 

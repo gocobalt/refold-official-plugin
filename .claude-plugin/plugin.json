@@ -2,12 +2,13 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "refold",
   "displayName": "Refold",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Refold from Claude Code: build workflows, analyse executions, map fields and build connectors with the Refold agents' own tools, gates and session memory.",
   "author": {
     "name": "Refold"
   },
   "license": "MIT",
+  "privacyPolicyUrl": "https://www.refold.ai/privacy-policy",
   "keywords": [
     "refold",
     "workflow",
@@ -19,32 +20,6 @@
     "mcp"
   ],
   "userConfig": {
-    "mcp_server_id": {
-      "type": "string",
-      "title": "Refold MCP server id",
-      "description": "Leave as claude. The plugin connects to this deployment's /mcp/plugin/claude, the same URL as the Refold connector in Claude.",
-      "default": "claude",
-      "required": false
-    },
-    "token": {
-      "type": "string",
-      "title": "Refold plugin token",
-      "description": "Only for an older setup: a personal plugin token from Refold. Leave empty and sign in with /mcp → refold → Authenticate.",
-      "sensitive": true,
-      "required": false
-    },
-    "environment": {
-      "type": "string",
-      "title": "Refold environment",
-      "description": "test or production — used only with a plugin token that doesn't carry one. A sign-in through /mcp picks the workspace on Refold's approval page.",
-      "default": "production"
-    },
-    "mcp_url": {
-      "type": "string",
-      "title": "Refold API base URL",
-      "description": "Set by the deployment you installed from; change only for a self-hosted deployment.",
-      "default": "https://api.refold.ai"
-    },
     "auto_learning": {
       "type": "string",
       "title": "Learn from sessions",
