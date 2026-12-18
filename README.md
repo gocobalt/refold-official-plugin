@@ -29,7 +29,16 @@ through the shared plugin MCP server, with each agent's own tools, gates and ses
 
 ## Setup
 
-`<marketplace>` is the `name` your deployment's `marketplace.json` serves — `refold` when the deployment sets no
+From GitHub (Refold cloud at `https://api.refold.ai`), on Claude Code 2.1.275 or later:
+
+```
+/plugin install refold --marketplace gocobalt/refold-official-plugin
+```
+
+On older versions: `/plugin marketplace add gocobalt/refold-official-plugin`, then `/plugin install refold@refold-official`.
+Then sign in: `/mcp` → `refold` → **Authenticate**.
+
+From your own deployment instead: `<marketplace>` is the `name` your deployment's `marketplace.json` serves — `refold` when the deployment sets no
 tag, `refold-<tag>` otherwise (e.g. `refold-uat`); the install dialog fills it in.
 
 Claude Code: `claude plugin marketplace add <deployment>/mcp/plugin/_catalog/marketplace.json`, then
