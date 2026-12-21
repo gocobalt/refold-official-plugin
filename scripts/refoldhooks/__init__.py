@@ -1,6 +1,6 @@
 """refoldhooks — what the refold plugin's hooks and headersHelper run, as regular files. Stdlib only.
 
-Shared with the other Refold plugins through links in ``plugins/lib/refoldlib`` (see its README).
+refold-admin links ``hooks``, ``log`` and ``risky`` from its ``scripts/refoldlib``: keep them stdlib-only.
 ``session`` is imported where it is used: it costs every other hook ~10 ms.
 """
 

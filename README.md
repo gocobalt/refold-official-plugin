@@ -66,10 +66,7 @@ MCP tool: the analysis brief (`BRIEF`), the capture rubric (`CAPTURE_LEARNINGS`)
 for a run (`MANAGE_EXECUTION action=GET wait_seconds=…`).
 
 The plugin has no token setting. An older setup that pasted a plugin token: update the plugin, sign in with
-`/mcp` → `refold` → **Authenticate**, and delete `~/.refold/credentials.json`, where that setup kept the token
-(unless `refold-builder` still signs in with one).
-
-`refold-builder` (the builder-only plugin) keeps working for one release; `refold` replaces it.
+`/mcp` → `refold` → **Authenticate**, and delete `~/.refold/credentials.json`, where that setup kept the token.
 
 ## What the plugin runs, sends and stores
 
@@ -155,6 +152,6 @@ hooks/ui.json                the document button and side panel (hooks/documents
 types/index.d.ts             the panel's state, named by plugin.json "types"
 tests/documents.test.tsx     the panel's tests (claude plugin test plugins/refold); not shipped
 scripts/refold               this plugin's hook handlers and headersHelper
-scripts/refoldhooks/         hook protocol, risky-call rules, session id, learning (regular files; the shared
-                             plugins/lib/refoldlib links to hooks.py, log.py, risky.py and session.py)
+scripts/refoldhooks/         hook protocol, risky-call rules, session id, learning (regular files;
+                             refold-admin links hooks.py, log.py and risky.py)
 ```
