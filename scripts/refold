@@ -5,8 +5,8 @@
                                so each conversation keeps its own Refold session.
     refold hook session-compact  SessionStart after a compaction: a note telling Claude to reload
                                the target's agent memory (MANAGE_CONTEXT get include_memory=true).
-    refold hook pre-tool-use   PreToolUse on a Refold tool: a risky call asks the user first; the
-                               auto-learning agent saves only after Refold served it the rubric.
+    refold hook pre-tool-use   PreToolUse on a Refold tool: the auto-learning agent saves only after
+                               Refold served it the rubric. (hooks/ask-*.sh confirm a risky call.)
     refold hook agent-start    PreToolUse on Agent: the auto-learning agent is refused when learning
                                is off or the session is at its limit.
     refold hook post-tool-use  PostToolUse on the stage tools and Agent: says once that a build stage
@@ -16,7 +16,7 @@
 The plugin signs in through Claude (``/mcp`` → refold → Authenticate): Claude holds the token, so
 everything that needs Refold is an MCP tool, never a script here.
 
-Only this plugin's handlers live here. Protocol, the risky-call rules, session
+Only this plugin's handlers live here. Protocol, tool names, session
 identity and learning are ``refoldhooks``.
 """
 
@@ -28,7 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from refoldhooks import HookEvent, HookRouter, Outcome, learning, on_pre_tool_use  # noqa: E402
+from refoldhooks import HookEvent, HookRouter, Outcome, learning  # noqa: E402
 
 #: The note after a compaction. The org's agent memory reaches Claude in a MANAGE_CONTEXT result (``memory``),
 #: which compaction may summarise away; ``get include_memory=true`` returns it for any target. Claude Code 2.1.295+
@@ -56,10 +56,10 @@ def on_compacted(event: HookEvent) -> Outcome:
 
 
 def on_refold_call(event: HookEvent) -> Outcome:
-    """PreToolUse on a Refold tool: the auto-learning agent's guard, then the risky-call confirmation. The first
-    call of a session is also where Claude is told when to learn."""
+    """PreToolUse on a Refold tool: the auto-learning agent's guard. The first call of a session is also where
+    Claude is told when to learn."""
     refusal = learning.agent_call_refusal(event)
-    return Outcome.deny(refusal) if refusal else on_pre_tool_use(event).with_context(learning.on_refold_call(event), "PreToolUse")
+    return Outcome.deny(refusal) if refusal else Outcome.none().with_context(learning.on_refold_call(event), "PreToolUse")
 
 
 def build_router() -> HookRouter:

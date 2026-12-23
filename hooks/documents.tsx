@@ -184,8 +184,8 @@ export function mapText(map: Json): string {
 export function mapNote(map: Json): string {
   const rows = list(map.rows).filter(r => r.state !== 'struck')
   const approved = rows.filter(r => isJson(r.approved)).length
-  const open = list(map.open_questions).length
-  const counts = [`${rows.length} ${rows.length === 1 ? 'workflow' : 'workflows'}`, `${approved} approved`, open ? `${open} open ${open === 1 ? 'question' : 'questions'}` : ''].filter(Boolean).join(', ')
+  const openCount = list(map.open_questions).length
+  const counts = [`${rows.length} ${rows.length === 1 ? 'workflow' : 'workflows'}`, `${approved} approved`, openCount ? `${openCount} open ${openCount === 1 ? 'question' : 'questions'}` : ''].filter(Boolean).join(', ')
   return `${typeof map.version === 'number' && map.version > 0 ? `Version ${map.version}` : 'Saved'} · ${counts}`
 }
 
@@ -254,7 +254,7 @@ export async function load(call: Call, ref: DocumentRef): Promise<Pick<Shown, 'n
 
 const isSame = (a: DocumentRef, b: DocumentRef): boolean => JSON.stringify({ ...a, title: '' }) === JSON.stringify({ ...b, title: '' })
 
-// Loads can overlap (Refresh, the refresh after an answer): only the newest one started is drawn.
+// Loads can overlap (Refresh, another document opened): only the newest one started is drawn.
 let loads = 0
 
 async function show($: EngineInterface, ref: DocumentRef): Promise<void> {
@@ -273,7 +273,7 @@ async function show($: EngineInterface, ref: DocumentRef): Promise<void> {
   await update($, shown, now => (load_ === loads && now !== null && isSame(now.ref, ref) ? next : now))
 }
 
-async function open($: EngineInterface, ref: DocumentRef): Promise<void> {
+async function openPanel($: EngineInterface, ref: DocumentRef): Promise<void> {
   const loading = show($, ref)
   const { isPlaced } = await $.ui.open({ id: PANE, title: LABEL[ref.kind] })
   if (!isPlaced) $.ui.toast('The panel needs a wider window')
@@ -312,23 +312,6 @@ function openButton(els: any, key: string, ref: DocumentRef, onPress: () => void
 }
 
 export const register: Register = on => {
-  // An open plan follows what happens to it: a new version, or the user's answer (recorded just after the question).
-  // A new plan saved while one is open replaces it, so the panel shows the plan Claude is about to ask about.
-  on('tool.call', async ($, e, next) => {
-    const ran = await next(e)
-    const tool: string = e.tool
-    const open = await read($, shown)
-    if (open === null || open.ref.kind !== 'plan') return ran
-    if (/__GEN_DOC$/.test(tool)) {
-      const saved = 'deny' in ran && ran.deny ? null : ran.isError ? null : savedBy(tool, e, ran.result ?? ran.content) // an MCP call's arguments are on `e` itself
-      if (saved !== null) $.clock.after(1500, () => show($, saved))
-    } else if (tool === 'AskUserQuestion') {
-      // Refold records the answer just after the question returns; a slow save is caught by the second read.
-      for (const ms of [1500, 5000]) $.clock.after(ms, () => show($, open.ref))
-    }
-    return ran
-  })
-
   on('ui.render', { component: 'ToolUse' }, async ($, e, next) => {
     const row = await next(e)
     const ref = savedByCall(e.props)
@@ -339,7 +322,7 @@ export const register: Register = on => {
       <Box flexDirection="column">
         {row}
         <Box>
-          {openButton(els, `refold-open-${e.props.tool_use_id}`, ref, () => open($, ref))}
+          {openButton(els, `refold-open-${e.props.tool_use_id}`, ref, () => openPanel($, ref))}
         </Box>
       </Box>
     )
@@ -362,7 +345,7 @@ export const register: Register = on => {
       <Box flexDirection="column">
         {line}
         <Box gap={1}>
-          {refs.map((ref, i) => openButton(els, `refold-open-${i}`, ref, () => open($, ref)))}
+          {refs.map((ref, i) => openButton(els, `refold-open-${i}`, ref, () => openPanel($, ref)))}
         </Box>
       </Box>
     )

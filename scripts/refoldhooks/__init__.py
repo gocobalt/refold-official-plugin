@@ -8,6 +8,5 @@ from __future__ import annotations
 
 from . import learning
 from .hooks import HookEvent, HookRouter, Outcome
-from .risky import on_pre_tool_use, risky_reason
 
-__all__ = ["HookEvent", "HookRouter", "Outcome", "on_pre_tool_use", "risky_reason", "learning"]
+__all__ = ["HookEvent", "HookRouter", "Outcome", "learning"]

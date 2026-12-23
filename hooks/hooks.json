@@ -1,5 +1,5 @@
 {
-  "description": "Local commands; none sends anything to Refold. SessionStart (startup, resume, clear): record which conversation this Claude process holds, which the MCP headersHelper sends as X-Refold-Session so each conversation keeps its own Refold session. SessionStart after a compaction (matcher compact): a note telling Claude to reload the target's agent memory with MANAGE_CONTEXT get include_memory=true. PreToolUse: a risky Refold call (delete, live run, publish/restore, DLQ retry, auth change) asks the user first, even when the tool is allowlisted. The auto-learning agent saves only after Refold served it the rubric. PreToolUse on Agent: the auto-learning agent is refused when learning is off or the session reached its limit. PostToolUse on the stage tools and Agent: says once per session that a build stage is due for learning. Exec form so userConfig reaches the script as CLAUDE_PLUGIN_OPTION_*.",
+  "description": "Local commands; none sends anything to Refold. SessionStart (startup, resume, clear): record which conversation this Claude process holds, which the MCP headersHelper sends as X-Refold-Session so each conversation keeps its own Refold session. SessionStart after a compaction (matcher compact): a note telling Claude to reload the target's agent memory with MANAGE_CONTEXT get include_memory=true. PreToolUse, hooks/ask-*.sh: a risky Refold call (delete, live run, publish/restore, DLQ retry, auth change) asks the user first, even when the tool is allowlisted; each script prints one fixed ask answer or nothing. PreToolUse on every Refold tool: the auto-learning agent saves only after Refold served it the rubric. PreToolUse on Agent: the auto-learning agent is refused when learning is off or the session reached its limit. PostToolUse on the stage tools and Agent: says once per session that a build stage is due for learning. Exec form on the Python hooks so userConfig reaches the script as CLAUDE_PLUGIN_OPTION_*.",
   "hooks": {
     "SessionStart": [
       {
@@ -34,6 +34,126 @@
       }
     ],
     "PreToolUse": [
+      {
+        "matcher": "^mcp__plugin_refold.*__(?:(?:analysis|app_studio|builder|connector|mapping|project|test_cases|testing)_)?(?:RETRY_DLQ_MESSAGES|RETRY_NODE|resolve_dlq_message|update_dlq_message|set_dlq_analyses|RUN_DESTINATION_WORKFLOW|EDIT_DLQ)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-irreversible.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "^mcp__plugin_refold.*__(?:(?:analysis|app_studio|builder|connector|mapping|project|test_cases|testing)_)?(?:MANAGE_DLQ)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-dlq-write.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "^mcp__plugin_refold.*__(?:(?:analysis|app_studio|builder|connector|mapping|project|test_cases|testing)_)?(?:EXECUTE_WORKFLOW|MANAGE_EXECUTION)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-live-run.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "^mcp__plugin_refold.*__(?:(?:analysis|builder|connector|mapping|project|test_cases|testing)_)?(?:EXECUTE_WORKFLOW|MANAGE_EXECUTION|RUN_NODE_IN_WORKFLOW|EXECUTE_PHANTOM_NODE)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-use-live.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "^mcp__plugin_refold.*__(?:(?:analysis|app_studio|builder|connector|mapping|project|test_cases|testing)_)?(?:EDIT_WORKFLOW_VERSION|MANAGE_WORKFLOW_VERSION|EDIT_MAPPING_VERSION|MANAGE_MAPPING_VERSION)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-publish-version.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "^mcp__plugin_refold.*__(?:(?:analysis|app_studio|builder|connector|mapping|project|test_cases|testing)_)?(?:EditConnector|ManageConnector)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-publish-connector.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "^mcp__plugin_refold.*__(?:(?:analysis|app_studio|builder|connector|mapping|project|test_cases|testing)_)?(?:EditConnector|ManageConnector)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-auth-change.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "^mcp__plugin_refold.*__(?:(?:analysis|app_studio|builder|connector|mapping|project|test_cases|testing)_)?(?:EditConnector|ManageConnector|EditAction|ManageAction|EditWebhookTrigger|ManageWebhookTrigger|EditApplicationConfig|ManageApplicationConfig)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-delete.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "^mcp__plugin_refold.*__(?:(?:analysis|app_studio|builder|connector|mapping|project|test_cases|testing)_)?(?:SET_LINKED_ACCOUNT|MANAGE_LINKED_ACCOUNT)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-linked-account.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "^mcp__plugin_refold.*__(?:(?:analysis|app_studio|builder|connector|mapping|project|test_cases|testing)_)?(?:EDIT_PROJECT|MANAGE_PROJECT)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-project-change.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "^mcp__plugin_refold.*__(?:(?:analysis|app_studio|builder|connector|mapping|project|test_cases|testing)_)?(?:EDIT_PORTAL_BRANDING|MANAGE_PORTAL_BRANDING)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-portal-branding.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "^mcp__plugin_refold.*__(?:(?:analysis|app_studio|builder|connector|mapping|project|test_cases|testing)_)?(?:REVIEW_LEARNINGS)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-review-learnings.sh\"",
+            "timeout": 5
+          }
+        ]
+      },
       {
         "matcher": "mcp__plugin_refold.*",
         "hooks": [

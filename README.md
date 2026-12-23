@@ -25,11 +25,11 @@ through the shared plugin MCP server, with each agent's own tools, gates and ses
 | Subagents `refold:analyst` (Haiku), `refold:fixer` (Sonnet; applies a diagnosed fix to a draft), `refold:mapper`, `refold:connector-builder`, `refold:app-extractor`, `refold:workflow-template-finder`, `refold:auto-learning` (Haiku; runs in the background and saves what a session proved about an application as library drafts) | Each works on the target its task names, never the session's (no `SET_CONTEXT`), and runs in its own context (`@agent-refold:analyst`). |
 | MCP server `refold` (`.mcp.json`) | `<deployment>/mcp/plugin/claude`, the same URL as the Refold connector in Claude: one flat tool list; a call works on its `target=` (`workflow:`, `test:`, `test_cases:`, `run:`, `project:`, `connector:`, `app:`) or on the session's (`SET_CONTEXT`), PRE/POST hooks enforced server-side. Claude signs in to it (`/mcp` → `refold` → **Authenticate**). Questions and the task list use Claude Code's own `AskUserQuestion` and `TodoWrite`. |
 | `SessionStart` hook after a compaction (`hooks/hooks.json`, matcher `compact`) | Tells Claude to reload the target's agent memory (`MANAGE_CONTEXT action=get include_memory=true`) when no memory block came back. |
-| `PreToolUse` hook on Refold tools (`hooks/hooks.json`) | Asks you before a risky Refold call — a delete, a live run, publish or restore, a recovery-queue replay, an auth change — even when the tool is allowlisted. |
+| `PreToolUse` hooks on Refold tools (`hooks/hooks.json`, `hooks/ask-*.sh`) | Ask you before a risky Refold call — a delete, a live run, publish or restore, a recovery-queue replay, an auth change — even when the tool is allowlisted. They only ever ask; none allows a call. |
 | Agent memory hooks (`hooks/memory.json`, Claude Code 2.1.295+) | `mcp_tool` hooks call `MEMORY_HOOK` over the signed-in connection, with no model step: your AskUserQuestion answers go to Refold (a plan's approval, the workflow's decision log), and after a compaction the target's memory block comes back. No hook sends your prompts. |
 | Agent memory (`skills/learn/SKILL.md`) | Nothing you type is sent to Refold for memory. When you state a rule, preference or decision about the Refold workflow or project the session targets, Claude saves it itself: one short note written with `write_file` to that project's memory, shown in **Project Settings > Memory**, and Claude says so in one line. A conversation with no Refold target saves nothing. It runs with the learning hooks below, so setting `auto_learning` to `off` stops it too; nothing is saved on a deployment that turns agent memory off. |
 | Learning hooks (`hooks/hooks.json`) | On while the `auto_learning` setting is `auto` (the default). They run on your machine and send nothing to Refold. After a tool that can mark a stage (`write_file`, `edit_file`, `GEN_DOC`, `GENERATE_CODE`, `EXECUTE_WORKFLOW`, `EDIT_WORKFLOW_VERSION`, `EDIT_MAPPING_VERSION`, `EditConnector`, `EditAction`, `EditWebhookTrigger`, `SAVE_TEST_REPORT`, `WRITE_REPORT`, `FINALIZE_MAPPING`, `RUN_NODE_IN_WORKFLOW`, `EXECUTE_PHANTOM_NODE`, `MATCH_SCHEMAS`, `GET_RESOLUTION_PLAYBOOK`), a hook reads the call and its result and, once per stage and session, adds one hidden line that tells Claude to save what the session proved about an application and what you stated about the workflow or project: discovery saved, process map approved, spec published, code generated, a test run passed, published, connector saved, test report saved, error analysis written, mapping finalized, a node run passed, schemas matched, or a resolution playbook read. A stage reached inside a subagent is told to the main session when the subagent returns. Only a session that has called a Refold tool learns: its first Refold call is where Claude is told that it may also start learning on its own, when the session proves something reusable. The `refold:auto-learning` agent then saves drafts, pending review, to your Refold library. A second hook refuses that agent in a session that never used Refold, when learning is off, or after three runs in a session, and a third refuses its writes until Refold served it the rubric (`CAPTURE_LEARNINGS mode=auto`), which Refold refuses when your organization's Auto Learning is off. Past five drafts in a session, Claude asks once whether to review them: it shows each draft's body and approves or rejects what you decide with `REVIEW_LEARNINGS`. To turn it off, set `auto_learning` to `off` with `/plugin configure`, or turn Auto Learning off in Refold under **Settings > Agent configuration**. |
-| Document button and side panel (`hooks/ui.json`, Claude Code and Claude Desktop versions with hooks modules) | A call that saved a plan, mapping, test report, project document or the project's process map gets a button that opens it beside the chat. The panel reads the copy saved in Refold, through the same signed-in connection, and only when you open or refresh it or the plan in it changes. Older versions show no button; everything else works. |
+| Document button and side panel (`hooks/ui.json`, Claude Code and Claude Desktop versions with hooks modules) | A call that saved a plan, mapping, test report, project document or the project's process map gets a button that opens it beside the chat. The panel reads the copy saved in Refold, through the same signed-in connection, and only when you click its button or **Refresh**. Older versions show no button; everything else works. |
 
 ## Setup
 
@@ -96,6 +96,22 @@ No hook sends what you type. With agent memory on or off, your answers to Claude
 that workflow's decision log, and your answer to a plan's approval question is recorded on the plan with your email and
 the time. Answers in a conversation with no Refold target are not kept there.
 
+The document panel (`hooks/documents.tsx`, a mod that `hooks/ui.json` names) calls Refold tools itself, without Claude
+asking. It does so only when you click a document's button or **Refresh**, with `$.mcp.call`, on the
+Refold MCP server whose call saved the document and with its sign-in. Every call reads:
+
+| Call | When | What is sent | What Refold returns |
+|---|---|---|---|
+| `MANAGE_CONTEXT` (`action=get`, `include_plan=true`) | You open or refresh a plan | The workflow id | The saved plan. The first time your session looks at a workflow, Refold also copies the workflow's files into the session's Refold workspace. |
+| `MANAGE_TEST_REPORT` (`action=get`) | You open or refresh a test report | The report id, and the workflow it belongs to when the save named one | The saved report |
+| `GET_MAPPING` | You open or refresh a mapping | The mapping id, the page size and the offset | The saved field mapping, a page at a time |
+| `read_file` | You open or refresh a project document or process map | The document's path in Refold, a line limit, and the project or workflow it belongs to when the save named one | The document's text |
+
+The ids and paths come from the result of the call that saved the document, or from that call's arguments. The panel does
+not watch the conversation (it has no `tool.call` hook) and sends no conversation text and no file from your machine. It
+keeps which document is open and the text it last loaded in Claude Code's memory (`state.get`), and sends only the ids
+and paths above.
+
 The hooks in `hooks/hooks.json` are local commands: they send nothing to Refold and open no connection. The
 `SessionStart` hook records which conversation Claude Code is in, so the `headersHelper` gives each conversation its own
 Refold session (`X-Refold-Session`): the workflow, account and memory one conversation picks stay with it. What the
@@ -108,13 +124,32 @@ draft files it saved) stays in `~/.refold/learning/` on your machine.
 |---|---|---|
 | `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/refold hook session-start` | The `SessionStart` hook (start, resume, `/clear`) | Records which conversation this Claude Code process holds. |
 | `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/refold hook session-compact` | The `SessionStart` hook after a compaction | Reminds Claude to reload agent memory. |
-| `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/refold hook pre-tool-use` | The `PreToolUse` hook on Refold tools | Asks you before a risky Refold call, and keeps the auto-learning agent to its own reads and drafts. |
+| `sh ${CLAUDE_PLUGIN_ROOT}/hooks/ask-….sh` (the scripts listed below) | The `PreToolUse` hooks on the Refold tools each script covers | Asks you before a risky Refold call. |
+| `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/refold hook pre-tool-use` | The `PreToolUse` hook on Refold tools | Keeps the auto-learning agent to its own reads and drafts, and tells Claude when to learn. |
 | `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/refold hook agent-start` · `hook post-tool-use` | The learning hooks | Start and limit auto learning, as described above. |
 | `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/refold session-header` | The MCP `headersHelper` (`.mcp.json`), before Claude connects | Prints `X-Refold-Session`. It never reads or sends a token. |
 | `ps -o ppid=,args= -p <pid>` | The session hook and the `headersHelper` | Finds the Claude Code process they run under, so each conversation keeps its own session id. |
 
-The scripts are Python's standard library only and start no other program than `ps`. Their code is `scripts/refold` and
+The Python scripts use the standard library only and start no other program than `ps`. Their code is `scripts/refold` and
 `scripts/refoldhooks/`.
+
+Each `hooks/ask-….sh` script reads the call Claude is about to make and either prints one fixed answer, "ask the user", or
+prints nothing. It runs only `grep` and `printf`, writes nothing, sends nothing and never allows a call.
+
+| Script | Asks before |
+|---|---|
+| `ask-irreversible.sh` | Any call to `RETRY_DLQ_MESSAGES`, `RETRY_NODE`, `resolve_dlq_message`, `update_dlq_message`, `set_dlq_analyses`, `RUN_DESTINATION_WORKFLOW` or `EDIT_DLQ` |
+| `ask-dlq-write.sh` | A `MANAGE_DLQ` call that changes a record |
+| `ask-live-run.sh` | A workflow run that is not a test run |
+| `ask-use-live.sh` | A run, node test or app call sent with `use_live`, to an app's live connection instead of its sandbox |
+| `ask-publish-version.sh` | Publishing or restoring a workflow or mapping version |
+| `ask-publish-connector.sh` | Publishing a connector version |
+| `ask-auth-change.sh` | Changing the auth or an auth profile of a connector or app |
+| `ask-delete.sh` | Deleting an action, a trigger, an auth profile or a config field |
+| `ask-linked-account.sh` | Creating a linked account or a connect link |
+| `ask-project-change.sh` | Publishing a project, replacing its pages or importing a workflow into it |
+| `ask-portal-branding.sh` | Changing the hosted portal's colour or logo |
+| `ask-review-learnings.sh` | Approving or rejecting learning drafts |
 
 **Files written on your machine**, all under `~/.refold`.
 
@@ -143,14 +178,15 @@ skills/learn/SKILL.md        not a command: Claude loads it to hand a session's 
                              and to save what the user stated to the project's memory
 agents/<name>.md             target-scoped subagents
 hooks/hooks.json             SessionStart (the conversation's session; after a compaction, a memory note);
-                             PreToolUse risky-call gate;
+                             PreToolUse risky-call scripts;
                              the learning hooks (local commands, nothing sent)
+hooks/ask-*.sh               one question each: a fixed "ask the user" answer, or nothing
 hooks/memory.json            question answers and the memory block after a compaction (mcp_tool hooks →
                              MEMORY_HOOK), named by plugin.json "hooks"; no hook sends prompts
 hooks/ui.json                the document button and side panel (hooks/documents.tsx), named by plugin.json "hooks"
 types/index.d.ts             the panel's state, named by plugin.json "types"
 tests/documents.test.tsx     the panel's tests (claude plugin test plugins/refold); not shipped
 scripts/refold               this plugin's hook handlers and headersHelper
-scripts/refoldhooks/         hook protocol, risky-call rules, session id, learning (regular files;
+scripts/refoldhooks/         hook protocol, tool names, session id, learning (regular files;
                              refold-admin links hooks.py, log.py and risky.py)
 ```
