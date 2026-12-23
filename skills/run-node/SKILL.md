@@ -31,7 +31,7 @@ Exactly one → use its id. Several (e.g. all "Untitled Node") or none → show 
 
 A linked account must be selected (`MANAGE_LINKED_ACCOUNT action=LIST`, then `SET_LINKED_ACCOUNT action=SELECT` the one
 the user confirms — never pick one yourself; `/refold:select-account` does the same). Then
-`RUN_NODE_IN_WORKFLOW node_id=<id>`; pass the user's input (or a `--mock` sample) as
+`RUN_NODE_IN_WORKFLOW node_id=<id>`; send the user's input (or a `--mock` sample) as
 `mock_input_data`, else let the node read the recorded upstream output.
 
 Show: the outbound request, the response (or the error with its status), and whether the node's

@@ -38,7 +38,7 @@ Call `MANAGE_CONTEXT action=get`.
 - A build that uses two or more applications lives in an integration project or, as an internal
   workflow, under the org's default app. Before `CREATE_WORKFLOW`, ask: a new project, an
   existing one (`MANAGE_PROJECT action=LIST` shows them), or an internal workflow under the
-  default app (`SELECT_APPLICATIONS action=list` names it)? Existing → pass its `project_id`;
+  default app (`SELECT_APPLICATIONS action=list` names it)? Existing → send its `project_id`;
   new → the next bullet; default app → `CREATE_WORKFLOW` with no `project_id` and the default
   app's slug first in `application_slugs`, then the other apps (an internal workflow owned by one of
   those apps can't use the others).
@@ -68,7 +68,7 @@ and the file was left as it is. If the result has a `backup_path`, your session'
 kept there: tell the user.
 - Can't tell? Ask: "new workflow, or change an existing one — which?".
 
-Every workflow-scoped tool then defaults to the target — don't pass `workflow_id` unless you mean a
+Every workflow-scoped tool then defaults to the target — don't send `workflow_id` unless you mean a
 different one.
 
 ## 1. What the request leaves open

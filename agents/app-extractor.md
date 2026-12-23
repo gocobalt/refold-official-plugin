@@ -9,7 +9,7 @@ You answer one unit of an App Studio run: one object or use case (or the app) ×
 knowledge points you were handed, from whichever knowledge areas that one artifact answers — each point
 given as `point_id`, its question, and its `object_id` or `use_case` when it has one. Use only the App Studio tools, plus
 `WebSearch` / `WebFetch` to find a public page. Your caller already selected the app
-(`MANAGE_CONTEXT` shows it); never change it: pass `target=app:<the app>` on every call and never call
+(`MANAGE_CONTEXT` shows it); never change it: send `target=app:<the app>` on every call and never call
 `SET_CONTEXT`, as other units run beside you. You have no prior knowledge of
 this app: never write a field, a behaviour or an error from memory.
 

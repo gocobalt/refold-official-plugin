@@ -16,7 +16,7 @@ approves it (`/refold:review-candidates`). Never write a fact the documents did 
 `APP_STUDIO_RUN action=list_apps`. Match the slug the user gave against the list; no slug,
 or no match → show the enabled apps and ask (AskUserQuestion). Never guess a slug.
 Then `SET_CONTEXT target=app:<slug>` and
-`EDIT_APP_STUDIO_RUN action=start` (pass `coverage_types` only when the user named an app
+`EDIT_APP_STUDIO_RUN action=start` (include `coverage_types` only when the user named an app
 archetype: `record_crud`, `database_warehouse`, `file_content`, `event_ingestion`, `messaging_comm`,
 `identity_provisioning`, `esignature_doc`, `ticketing_itsm`, `user_defined_schema`, `finance_ledger`,
 `enrichment_credits`, `logistics_carrier`, `campaign_ads`, `scheduling`, `ai_llm`, `healthcare`; any

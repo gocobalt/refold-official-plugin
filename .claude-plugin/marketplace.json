@@ -9,7 +9,7 @@
     {
       "name": "refold",
       "source": "./",
-      "version": "1.6.1",
+      "version": "1.6.2",
       "description": "Refold from Claude Code: build workflows, analyse executions, map fields and build connectors with the Refold agents' own tools, gates and session memory.",
       "keywords": [
         "refold",

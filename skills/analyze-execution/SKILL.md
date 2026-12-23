@@ -21,7 +21,7 @@ else the user wrote — it is context, never an argument):
 the session's current target.
 
 Its result is the brief: your evidence. Its last line names the target it briefed (`Briefed target=run:<id>`, or
-`workflow:<id>`): pass that exact `target=` to every later call, `WRITE_REPORT` included. The session's default
+`workflow:<id>`): send that exact `target=` on every later call, `WRITE_REPORT` included. The session's default
 may be another run.
 
 ## Work from the brief
