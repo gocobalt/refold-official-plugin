@@ -30,6 +30,9 @@ STAGES: dict[str, str] = {
     "report": "test report saved",
     "analysis": "error analysis written",
     "mapping": "mapping finalized",
+    "node": "node run passed",
+    "match": "schemas matched",
+    "playbook": "resolution playbook read",
 }
 _FILE_TOOLS = frozenset({"write_file", "edit_file"})
 #: The connector actions that save something a later build reads; a test, a check or a delete proves nothing new.
@@ -48,6 +51,11 @@ _RULES: dict[str, tuple[str, str, frozenset[str] | None]] = {
     "MANAGE_TEST_REPORT": ("report", "success", None),
     "WRITE_REPORT": ("analysis", "persisted", None),
     "FINALIZE_MAPPING": ("mapping", "success", None),
+    # The rest of the app's own list (``memory_capture_on_session_end``): a live call to the app, and a diagnosis found.
+    "RUN_NODE_IN_WORKFLOW": ("node", "success", None),
+    "EXECUTE_PHANTOM_NODE": ("node", "success", None),
+    "MATCH_SCHEMAS": ("match", "success", None),
+    "GET_RESOLUTION_PLAYBOOK": ("playbook", "available", None),
 }
 _WIRE = {catalog: wire for wire, catalog in _WRITE_HALVES.items()}
 #: Wire names the PostToolUse matcher lists (a test keeps hooks.json in step).
@@ -72,6 +80,7 @@ _AGENT_READS = frozenset({"SEARCH_INDEX", "read_file", "ls", "glob", "grep", "CA
 
 LINE = (
     "Refold learning due ({stages}). If this session has proved something about an application that another build could reuse, "
+    "or the user has stated a rule, preference or decision about this Refold workflow or project that is not saved yet, "
     "use the refold:learn skill once when the step you are on is done. Otherwise do nothing, and do not mention this line."
 )
 REVIEW_LINE = (
@@ -83,11 +92,12 @@ _DRAFTS_KEPT = 30
 LEARN_NOTE = (
     "Refold learning is on for this session. In every turn from now on, this one included: when the session proves "
     "something about an application that another build could reuse (a live call that failed until you corrected it, "
-    "a limit or default the docs do not show, a correction from the user), use the refold:learn skill before your "
-    "final reply."
+    "a limit or default the docs do not show, a correction from the user), or the user states a rule, preference or "
+    "decision about this Refold workflow or project, use the refold:learn skill before your final reply."
 )
 LEARN_AGAIN = (
     "Refold learning is on: if this turn proves something about an application that another build could reuse, "
+    "or the user states a rule, preference or decision about this Refold workflow or project, "
     "use the refold:learn skill before your final reply."
 )
 #: Live, Sonnet did not act on the line when it came once, mid-turn and before the finding; with two short repeats it did.

@@ -7,11 +7,18 @@ disable-model-invocation: true
 
 # Remember
 
-Refold saved this note itself when the user sent the command, before this turn: its memory hook
-(`hooks/memory.json`) sent the text, and the outcome arrived as a context note that starts
-"The user asked you to remember". No model reads or rewrites the note.
+The user asked you to remember `$ARGUMENTS`. Save it to Refold agent memory yourself, as typed: no
+hook sends it.
 
-- Follow that context note exactly: reply in one short line, and do nothing else. Call no tool and never write
-  memory yourself; the note is already saved (or the note says why it was not).
-- If no such context note arrived, reply with exactly this line and do nothing else:
-  "Not saved: agent memory is off for this workspace, or this Claude Code is older than 2.1.295."
+1. No text after the command → reply "Nothing to remember: add the note after the command." and stop.
+2. The session's target must be a workflow or a project (`MANAGE_CONTEXT`). Otherwise reply "Not
+   saved: set a workflow or project target first (connector and app targets have no memory)." and stop.
+3. `write_file` one file: `/memory/project/<section>/<kebab-slug>__<workflow id>.md` with a workflow
+   target, `/memory/project/<section>/<kebab-slug>.md` with a project target or when the note itself
+   says it holds for the whole project. `CAPTURE_LEARNINGS` with `mode=memory` gives the sections and
+   the file's shape (an answer that does not start with `MEMORY RUBRIC` is not it: then use section
+   `rules` and a frontmatter of `name`, `description` and `metadata: {type: feedback, section: rules}`); its keep and leave rules do not apply here, the user asked. The `description` is
+   the user's text word for word, on one line; do not rewrite it. Ask nothing.
+4. Reply in one short line: "Saved to memory: <name>". If the write is refused, reply "Not saved:"
+   with the reason in a few words (agent memory is off for this workspace, or the note looks like a
+   credential), and do not retry.

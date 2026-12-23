@@ -67,7 +67,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "^(?:mcp__plugin_refold.*__(edit_file|write_file|GEN_DOC|GENERATE_CODE|EXECUTE_WORKFLOW|EDIT_WORKFLOW_VERSION|EDIT_MAPPING_VERSION|EditConnector|EditAction|EditWebhookTrigger|SAVE_TEST_REPORT|WRITE_REPORT|FINALIZE_MAPPING|CAPTURE_LEARNINGS)|Agent)$",
+        "matcher": "^(?:mcp__plugin_refold.*__(edit_file|write_file|GEN_DOC|GENERATE_CODE|EXECUTE_WORKFLOW|EDIT_WORKFLOW_VERSION|EDIT_MAPPING_VERSION|EditConnector|EditAction|EditWebhookTrigger|SAVE_TEST_REPORT|WRITE_REPORT|FINALIZE_MAPPING|RUN_NODE_IN_WORKFLOW|EXECUTE_PHANTOM_NODE|MATCH_SCHEMAS|GET_RESOLUTION_PLAYBOOK|CAPTURE_LEARNINGS)|Agent)$",
         "hooks": [
           {
             "type": "command",

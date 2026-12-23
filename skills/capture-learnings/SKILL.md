@@ -30,5 +30,5 @@ A bounce returns the reason: fix and write again. Answer with the saved paths, e
 Never save a pick the user did not confirm.
 
 The user asked to keep a rule → say which command saves it, and leave it to them. For this workflow alone:
-`/refold:remember <text>` when the session's target is a workflow (needs agent memory on and Claude Code 2.1.295+).
+`/refold:remember <text>` when the session's target is a workflow (needs agent memory on).
 Otherwise, or for the whole org, `/refold:save-playbook`: it holds in every project.

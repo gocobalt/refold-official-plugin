@@ -27,5 +27,5 @@ with the reason: relay it, fix it with the user, write again. Answer with the sa
 rule the user did not state.
 
 This command saves playbooks only: standards for the whole org, read in every project. A rule for one workflow or
-one project is that project's memory. With Claude Code 2.1.295+, `/refold:remember <text>` saves it for this
-workflow as typed, and with the org's Auto Learning on Refold also picks it up from the chat.
+one project is that project's memory. `/refold:remember <text>` saves it for this
+workflow as typed, and with learning on Claude also saves what the user states in the chat.
