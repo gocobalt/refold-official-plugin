@@ -1,27 +1,26 @@
 // The button on a call that saved a document in Refold, and the side panel that shows the saved copy.
 //
-// The panel never draws what Claude wrote: it reads the document back from Refold, so what the user reads before
-// approving a plan is what was saved: all of its text, header included, which is exactly what the approval covers
-// (the flow diagram is not part of it). It only reads; the approval is Claude's question in the chat.
+// The panel never draws what Claude wrote. After a save, Refold reads the document back and puts that copy on the last
+// line of the save's own result; the panel draws it. So what the user reads before approving a plan is what was saved:
+// all of its text, header included, which is exactly what the approval covers (the flow diagram is not part of it).
+// The panel calls no tool and sends nothing; the approval is Claude's question in the chat.
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { DocumentRef, Shown } from '../types'
 
 const PANE = 'refold-document'
-const shown = atom({ plugin: 'refold', key: 'shown' } as const, null, { shape: 'shown-1' })
+const shown = atom({ plugin: 'refold', key: 'shown' } as const, null, { shape: 'shown-2' })
 
 type Json = Record<string, unknown>
-type Call = (server: string, tool: string, args: Json) => Promise<{ content: readonly unknown[]; isError: boolean }>
 
 const LABEL = { plan: 'Implementation plan', mapping: 'Field mapping', report: 'Test report', file: 'Open document', map: 'Process map' } as const
 // The project's process map: one JSON file per project, saved by Refold's process map hook when it is written.
 const MAP_PATH = '/artifacts/process-map.json'
 // Longest text the panel draws; the surface refuses a drawing over 100,000 characters.
 const MAX_TEXT = 90_000
-const READ_LINES = 2000
-const MAPPING_PAGE = 200
-const MAPPING_PAGES = 5
+// How the line that carries the saved copy starts; the copy is the JSON object after it.
+const COPY_MARK = '[hook:saved_copy]'
 
 const isJson = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
 const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '')
@@ -77,31 +76,23 @@ function objectAt(text: string, start: number): Json | null {
 
 /** The document a finished Refold call saved, or null. The server is read from the tool's own name, so a deployment's
  * tagged server (`refold-uat`) and the Refold connector in Claude both work. */
-export function savedBy(tool: string, input: unknown, output: unknown): DocumentRef | null {
+export function savedBy(tool: string, input: unknown, said: string): DocumentRef | null {
   const named = /^mcp__(.*refold.*)__(GEN_DOC|FINALIZE_MAPPING|SAVE_TEST_REPORT|write_file|edit_file)$/i.exec(tool)
   if (!named) return null
   const [, server = '', name] = named
   const args = isJson(input) ? input : {}
-  const text = textOf(output)
   if (name === 'write_file' || name === 'edit_file') {
+    // The file tools answer a refusal as text; the process map's hook says "[process map] Not saved".
+    if (said === '' || /^\s*(error|\[blocked)/i.test(said) || /\[process map\] not saved/i.test(said)) return null
     // As Refold's file tools read it: `/artifacts//process-map.json` and `/artifacts/./process-map.json` are the map.
     const path = str(args.file_path).replace(/\/\.(?=\/)/g, '').replace(/\/{2,}/g, '/')
-    if (path === MAP_PATH) {
-      // The hook refuses a map that is off its schema, or undoes the write, and says "[process map] Not saved".
-      const isSaved = text !== '' && !/^\s*(error|\[blocked)/i.test(text) && !/\[process map\] not saved/i.test(text)
-      return isSaved ? { kind: 'map', server, path, target: str(args.target), title: 'Process map' } : null
-    }
+    if (path === MAP_PATH) return { kind: 'map', server, path, title: 'Process map' }
+    return /^\/artifacts\/[^/].*\.md$/.test(path) ? { kind: 'file', server, path, title: path.split('/').pop() ?? path } : null
   }
-  if (name === 'edit_file') return null
-  if (name === 'write_file') {
-    const path = str(args.file_path)
-    const isSaved = /^\/artifacts\/[^/].*\.md$/.test(path) && text !== '' && !/^\s*(error|\[blocked)/i.test(text)
-    return isSaved ? { kind: 'file', server, path, target: str(args.target), title: path.split('/').pop() ?? path } : null
-  }
-  const result = jsonIn(text)
+  const result = jsonIn(said)
   if (result?.success !== true) return null
   const workflowId = str(result.workflow_id) || (/^(?:workflow|test):(.+)$/.exec(str(args.target))?.[1] ?? '')
-  // A plan names its workflow: read back by the session's target instead, it could be another workflow's plan.
+  // A plan names its workflow: without it, two workflows' plans could not be told apart.
   if (name === 'GEN_DOC') return workflowId ? { kind: 'plan', server, workflowId, title: str(result.title) || 'Implementation plan' } : null
   if (name === 'SAVE_TEST_REPORT') {
     const reportId = str(result.report_id)
@@ -116,7 +107,8 @@ export function planNote(plan: Json): string {
   const version = plan.revision ? `Version ${str(plan.revision)}` : 'Saved'
   if (plan.status === 'approved') return `${version} · Approved${plan.decided_by ? ` by ${str(plan.decided_by)}` : ''}`
   if (plan.status === 'changes_requested') return `${version} · Changes requested`
-  return plan.status === 'draft' ? `${version} · Waiting for your approval. Answer Claude's question in the chat.` : version
+  // The copy is from when the plan was saved: the panel does not see an approval given later.
+  return plan.status === 'draft' ? `${version} · Saved as a draft` : version
 }
 
 /** The plan as saved, all of it: its file header shown as a block, since an approval covers that text too. */
@@ -197,92 +189,82 @@ export function reportText(report: Json): string {
   return [str(report.summary), '', '| Id | Expected | Result | Why |', '| --- | --- | --- | --- |', ...rows].join('\n').trim()
 }
 
-async function resultOf(call: Call, server: string, tool: string, args: Json): Promise<string> {
-  const { content, isError } = await call(server, tool, args)
-  const text = textOf(content)
-  if (isError) throw new Error(text.slice(0, 300) || 'Refold did not answer')
-  return text
+/** A save's result in two parts: what the tool said, and the copy Refold read back after saving, on the last line. No
+ * copy: a call that saved nothing, or a Refold server from before it sent one. */
+export function parted(output: unknown): { said: string; copy: Json | null } {
+  const text = textOf(output).trimEnd()
+  const at = text.lastIndexOf('\n') + 1
+  return text.startsWith(COPY_MARK, at) ? { said: text.slice(0, at), copy: jsonIn(text.slice(at + COPY_MARK.length)) } : { said: text, copy: null }
 }
 
-async function jsonOf(call: Call, server: string, tool: string, args: Json): Promise<Json> {
-  const body = jsonIn(await resultOf(call, server, tool, args))
-  if (body === null || body.success === false) throw new Error(str(body?.error) || 'Refold sent no document')
-  return body
-}
-
-/** The document as it is saved in Refold now. */
-export async function load(call: Call, ref: DocumentRef): Promise<Pick<Shown, 'note' | 'text'>> {
-  if (ref.kind === 'plan') {
-    const { plan } = await jsonOf(call, ref.server, 'MANAGE_CONTEXT', { action: 'get', include_plan: true, target: `workflow:${ref.workflowId}` })
-    if (!isJson(plan) || !str(plan.content)) throw new Error('This workflow has no saved plan')
-    return { note: planNote(plan), text: planText(plan) }
-  }
+/** The panel's text for the copy Refold sent; null when the copy is not a document of this kind. */
+export function drawn(ref: DocumentRef, copy: Json): Pick<Shown, 'note' | 'text'> | null {
+  if (ref.kind === 'plan') return isJson(copy.plan) && str(copy.plan.content) ? { note: planNote(copy.plan), text: planText(copy.plan) } : null
   if (ref.kind === 'report') {
-    const target = ref.workflowId ? { target: `test:${ref.workflowId}` } : {}
-    const { report } = await jsonOf(call, ref.server, 'MANAGE_TEST_REPORT', { action: 'get', report_id: ref.reportId, ...target })
-    if (!isJson(report)) throw new Error('Refold sent no test report')
+    const { report } = copy
+    if (!isJson(report)) return null
     return { note: `${str(report.overall).replace(/_/g, ' ')} · ${str(report.met)} met, ${str(report.failed)} failed, ${str(report.not_verified)} not verified`, text: reportText(report) }
   }
   if (ref.kind === 'mapping') {
-    const entities: Json[] = []
-    let offset: unknown = 0
-    let note = ''
-    for (let page = 0; page < MAPPING_PAGES && typeof offset === 'number'; page++) {
-      const body = await jsonOf(call, ref.server, 'GET_MAPPING', { policy_id: ref.policyId, limit: MAPPING_PAGE, offset })
-      entities.push(...list(body.entities).filter(e => list(e.field_mappings).length > 0))
-      offset = body.next_offset
-      note = typeof offset === 'number' ? `The first ${offset} fields` : ''
-    }
+    if (!Array.isArray(copy.entities)) return null
+    const entities = list(copy.entities).filter(e => list(e.field_mappings).length > 0)
     const count = entities.reduce((n, e) => n + list(e.field_mappings).length, 0)
-    return { note: note || `${count} ${count === 1 ? 'field' : 'fields'} mapped`, text: mappingText(entities) }
+    return { note: `${count} ${count === 1 ? 'field' : 'fields'} mapped`, text: mappingText(entities) }
   }
-  const text = await resultOf(call, ref.server, 'read_file', { file_path: ref.path, limit: READ_LINES, ...(ref.target ? { target: ref.target } : {}) })
-  // read_file answers a refusal (a missing file, another session's artifact) as plain text, not as an error.
-  if (/^\s*(error|\[blocked)/i.test(text)) throw new Error(text.replace(/^\s*error:\s*/i, '').slice(0, 300))
-  const lines = text.split('\n')
-  const isNumbered = /^\s*\d+(\t|→)/.test(lines[0] ?? '')
-  const body = isNumbered ? lines.map(l => l.replace(/^\s*\d+(\t|→)/, '')).join('\n') : text
-  // read_file returns at most READ_LINES lines: a file that fills them may go on.
-  const isCut = lines.filter(l => /^\s*\d+(\t|→)/.test(l)).length >= READ_LINES
-  if (ref.kind === 'map') {
-    const map = jsonIn(body)
-    if (map === null) throw new Error(isCut ? 'The process map is too long to show here: open it in Refold' : 'Refold sent a process map that could not be read')
-    return { note: mapNote(map), text: mapText(map) }
-  }
-  return { note: isCut ? `${ref.path} · Too long to show here in full: the rest is in Refold.` : ref.path, text: body.replace(/^---\n[\s\S]*?\n---\n/, '') }
+  if (ref.kind === 'map') return isJson(copy.map) ? { note: mapNote(copy.map), text: mapText(copy.map) } : null
+  return typeof copy.content === 'string' ? { note: ref.path, text: copy.content.replace(/^---\n[\s\S]*?\n---\n/, '') } : null
 }
 
-const isSame = (a: DocumentRef, b: DocumentRef): boolean => JSON.stringify({ ...a, title: '' }) === JSON.stringify({ ...b, title: '' })
+type Saved = { ref: DocumentRef; copy: Json }
 
-// Loads can overlap (Refresh, another document opened): only the newest one started is drawn.
-let loads = 0
+const savedAt = (saved: Saved): string => str(saved.copy.saved_at)
+/** Which document a copy is of. A file is known by where Refold stores it: two projects can hold the same path. */
+const keyOf = ({ ref, copy }: Saved): string => JSON.stringify({ ...ref, title: '', id: str(copy.id) })
 
-async function show($: EngineInterface, ref: DocumentRef): Promise<void> {
-  const load_ = ++loads
-  await update($, shown, was => (was !== null && isSame(was.ref, ref) ? { ...was, ref } : { ref, status: 'loading' as const, note: '', text: '' }))
-  let next: Shown
-  try {
-    const { note, text } = await load((s, t, a) => $.mcp.call(s, t, a), ref)
-    const isCut = text.length > MAX_TEXT
-    const cut = ref.kind === 'plan' ? 'Too long to show here in full: read it on the project\'s Documents page before approving.' : 'Too long to show here in full: the rest is in Refold.'
-    next = { ref, status: 'ready', note: isCut ? `${note} · ${cut}` : note, text: withoutImages(isCut ? `${text.slice(0, MAX_TEXT)}\n\n…${cut}` : text) }
-  } catch (error) {
-    next = { ref, status: 'failed', note: '', text: error instanceof Error ? error.message : String(error) }
-  }
-  // Another document may have been opened, or a newer load started, while this one loaded.
-  await update($, shown, now => (load_ === loads && now !== null && isSame(now.ref, ref) ? next : now))
+/** What the panel shows for one saved copy. */
+function shownFor(saved: Saved): Shown {
+  const { ref, copy } = saved
+  const about = { key: keyOf(saved), savedAt: savedAt(saved), title: ref.title }
+  const doc = drawn(ref, copy)
+  if (doc === null) return { ...about, isReady: false, note: '', text: str(copy.omitted) || 'Refold sent a copy that could not be read. Read it in Refold.' }
+  const isCut = doc.text.length > MAX_TEXT
+  const cut = ref.kind === 'plan' ? 'Too long to show here in full: read it on the project\'s Documents page before approving.' : 'Too long to show here in full: the rest is in Refold.'
+  const text = withoutImages(isCut ? `${doc.text.slice(0, MAX_TEXT)}\n\n…${cut}` : doc.text)
+  return { ...about, isReady: true, note: isCut ? `${doc.note} · ${cut}` : doc.note, text }
 }
 
-async function openPanel($: EngineInterface, ref: DocumentRef): Promise<void> {
-  const loading = show($, ref)
-  const { isPlaced } = await $.ui.open({ id: PANE, title: LABEL[ref.kind] })
+// The newest copy seen of each document: every button of a document opens it, and an open panel follows it, so nobody
+// approves version 3 while reading version 2. Rows are drawn in any order, so Refold's time decides, not the last drawn.
+const newest = new Map<string, Saved>()
+// The document in the panel, once it was opened or drawn.
+let opened = ''
+
+function see($: EngineInterface, saved: Saved): void {
+  const key = keyOf(saved)
+  const known = newest.get(key)
+  if (known !== undefined && savedAt(known) >= savedAt(saved)) return
+  newest.set(key, saved)
+  if (key === opened) $.ui.invalidate('ui.render')
+}
+
+async function openPanel($: EngineInterface, saved: Saved): Promise<void> {
+  opened = keyOf(saved)
+  // An older save's button too: the pane draws the newest copy it knows (below).
+  const next = shownFor(saved)
+  await update($, shown, () => next)
+  const { isPlaced } = await $.ui.open({ id: PANE, title: LABEL[saved.ref.kind] })
   if (!isPlaced) $.ui.toast('The panel needs a wider window')
-  await loading
 }
 
 type DrawnCall = { tool: string; input: unknown; output?: unknown; isRunning: boolean; isErrored: boolean; isInterrupted: boolean }
 
-const savedByCall = (c: DrawnCall): DocumentRef | null => (c.isRunning || c.isErrored || c.isInterrupted ? null : savedBy(c.tool, c.input, c.output))
+/** The document a finished call saved and the copy its result carries; null when either is missing. */
+function savedByCall(c: DrawnCall): Saved | null {
+  if (c.isRunning || c.isErrored || c.isInterrupted) return null
+  const { said, copy } = parted(c.output)
+  const ref = copy === null ? null : savedBy(c.tool, c.input, said)
+  return ref === null || copy === null ? null : { ref, copy }
+}
 const labelOf = (ref: DocumentRef): string => (ref.kind === 'file' ? ref.title : LABEL[ref.kind])
 
 // Every document button wears the Refold palette, the same for each kind: a charcoal chip with a blue edge and white
@@ -314,15 +296,16 @@ function openButton(els: any, key: string, ref: DocumentRef, onPress: () => void
 export const register: Register = on => {
   on('ui.render', { component: 'ToolUse' }, async ($, e, next) => {
     const row = await next(e)
-    const ref = savedByCall(e.props)
-    if (ref === null) return row
+    const saved = savedByCall(e.props)
+    if (saved === null) return row
+    see($, saved)
     const els = $.ui.resolve(e)
     const { Box } = els
     return (
       <Box flexDirection="column">
         {row}
         <Box>
-          {openButton(els, `refold-open-${e.props.tool_use_id}`, ref, () => openPanel($, ref))}
+          {openButton(els, `refold-open-${e.props.tool_use_id}`, saved.ref, () => openPanel($, saved))}
         </Box>
       </Box>
     )
@@ -333,38 +316,38 @@ export const register: Register = on => {
   on('ui.render', { component: 'ToolGroup' }, async ($, e, next) => {
     const line = await next(e)
     if (e.props.isExpanded) return line
-    const refs: DocumentRef[] = []
+    const docs: Saved[] = []
     for (const call of e.props.calls) {
-      const ref = savedByCall(call)
-      if (ref !== null) refs.splice(0, refs.length, ...refs.filter(r => !isSame(r, ref)), ref)
+      const saved = savedByCall(call)
+      if (saved === null) continue
+      see($, saved)
+      docs.splice(0, docs.length, ...docs.filter(d => keyOf(d) !== keyOf(saved)), saved)
     }
-    if (refs.length === 0) return line
+    if (docs.length === 0) return line
     const els = $.ui.resolve(e)
     const { Box } = els
     return (
       <Box flexDirection="column">
         {line}
         <Box gap={1}>
-          {refs.map((ref, i) => openButton(els, `refold-open-${i}`, ref, () => openPanel($, ref)))}
+          {docs.map((saved, i) => openButton(els, `refold-open-${i}`, saved.ref, () => openPanel($, saved)))}
         </Box>
       </Box>
     )
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    const { Box, Button, Markdown, Text } = $.ui.resolve(e)
-    const doc = await read($, shown)
-    if (doc === null) return <Text dimColor>No document is open.</Text>
+    const { Box, Markdown, Text } = $.ui.resolve(e)
+    const kept = await read($, shown)
+    if (kept === null) return <Text dimColor>No document is open.</Text>
+    opened = kept.key
+    const known = newest.get(kept.key)
+    const doc = known !== undefined && savedAt(known) > kept.savedAt ? shownFor(known) : kept
     return (
       <Box flexDirection="column" gap={1}>
-        <Box gap={1} justifyContent="space-between">
-          <Text bold>{doc.ref.title}</Text>
-          <Button key="refresh" label="Refresh" onPress={() => show($, doc.ref)} />
-        </Box>
+        <Text bold>{doc.title}</Text>
         {doc.note !== '' && <Text dimColor>{doc.note}</Text>}
-        {doc.status === 'loading' && <Text dimColor>Loading from Refold…</Text>}
-        {doc.status === 'failed' && <Text color="error">Could not load it from Refold: {doc.text}</Text>}
-        {doc.status === 'ready' && <Markdown text={doc.text} />}
+        {doc.isReady ? <Markdown text={doc.text} /> : <Text color="error">Can't show it here. {doc.text}</Text>}
       </Box>
     )
   })

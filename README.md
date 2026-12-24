@@ -85,43 +85,32 @@ The following (`hooks/memory.json`, Claude Code 2.1.295 or later) call `MEMORY_H
 
 | Hook | What is sent |
 |---|---|
-| `PostToolUse` on `AskUserQuestion` | The questions Claude asked you and the answers you picked, with their ids |
+| `PostToolUse` on `AskUserQuestion` | The questions Claude asked you and the answers you picked or typed, with their ids |
 | `SessionStart` after a compaction | The conversation id. Refold answers with the memory of the workflow or project you are working on. |
 
 Refold keeps your answers about a workflow in its decision log, and records your answer to a plan's approval question
-with your email and the time. In a conversation with no Refold target, answers are not kept there. The `auto_learning` setting below does not change this. No hook sends what you type.
+with your email and the time. In a conversation with no Refold target, answers are not kept there. The `auto_learning` setting below does not change this. No hook sends your prompts.
 
-### Document panel (mod): the tools it calls itself
+### Document panel (mod)
 
-The document panel is a mod (`hooks/documents.tsx`, named in `hooks/ui.json`). It calls four Refold tools itself, without
-Claude asking, to show you a document saved in Refold.
+The document panel is a mod (`hooks/documents.tsx`, named in `hooks/ui.json`). It shows you a document saved in Refold.
+**It calls no tool and sends nothing**, to Refold or anywhere else.
 
-**When:** only when you click a document's button or **Refresh**. It never calls a tool on its own or on a timer.
+**Where the document comes from:** when Claude saves a plan, field mapping, test report, project document or process map,
+Refold reads the saved document back and returns that copy on the last line of the same call's result. The panel draws
+that copy, not what Claude wrote. Claude reads the line too, as it reads any tool result.
 
-**Which tools, and what each call sends:**
+**When it opens:** only when you click a document's button. If Claude saves the document again while the panel is open,
+the panel shows the new version.
 
-| Tool | Called when you open or refresh | What is sent | What comes back |
-|---|---|---|---|
-| `MANAGE_CONTEXT` (`action=get`, `include_plan=true`) | A plan | The workflow id | The saved plan |
-| `MANAGE_TEST_REPORT` (`action=get`) | A test report | The report id, and its workflow id if known | The saved report |
-| `GET_MAPPING` | A field mapping | The mapping id, the page size and the offset | The saved mapping, a page at a time |
-| `read_file` | A project document or process map | Its path in Refold, a line limit, and its project or workflow if known | The document's text |
+**What it can't show:** an approval you gave after the plan was saved, and a document longer than 90,000 characters.
+Look at both in Refold.
 
-**Where it goes:** only to the Refold MCP server whose call saved the document (by default
-`https://api.refold.ai/mcp/plugin/claude`).
+**What it keeps:** the open document's title, text and id, in Claude Code's session state on your machine.
 
-**What `mcp.call` does:** it is the panel's only way out. It is Claude Code's own function for calling a tool on an MCP server
-you are connected to, and it uses your existing sign-in, which the panel never sees. The panel uses it only for the four
-tools above. All four only read your documents; the first time a session opens a workflow's plan, Refold also copies that
-workflow's files into the session's Refold workspace.
-
-**What `state.get` reads:** what the panel itself stored in Claude Code's session state: the open document's ids, path and
-title, and the text it last loaded from Refold. Of that, only the ids and paths in the table are sent, when you click
-**Refresh**. The document's text, your conversation and the files on your machine are never sent.
-
-**How it finds documents:** it looks at each finished tool call Claude Code draws, and takes the ids and path from the Refold
-calls that saved a document. It ignores every other call. Versions of Claude without plugin panels show no button;
-everything else works.
+**How it finds documents:** it looks at each finished tool call Claude Code draws, and takes the document from the Refold
+calls that saved one. It ignores every other call. Versions of Claude without plugin panels show no button, and neither
+does a Refold deployment that does not send the copy yet; everything else works.
 
 ### Memory and learning
 
@@ -182,7 +171,7 @@ All are under `~/.refold`. Delete that folder to remove everything the plugin st
 
 | File | What it holds |
 |---|---|
-| `~/.refold/session-id` | A random id for this install, sent as `X-Refold-Session` with a hash of the conversation id (or the process id, until that is known). Set `REFOLD_SESSION=<name>` to use your own. |
+| `~/.refold/session-id` | A random id for this install, sent as `X-Refold-Session` with a hash of the conversation id (or the process id, until that is known). |
 | `~/.refold/windows/<process id>` | Which conversation each Claude Code process holds. Entries older than 30 days are deleted. |
 | `~/.refold/learning/<conversation id>.json` | The stages already announced, how many times the auto-learning agent started, and the draft files it saved. Entries older than 14 days are deleted. |
 | `~/.refold/plugin.log` | Hook activity, only when `REFOLD_DEBUG=1` is set. |
