@@ -161,6 +161,7 @@ nothing, runs only `grep` and `printf`, and never allows a call.
 | `ask-auth-change.sh` | Changing a connector's or app's auth or auth profile |
 | `ask-delete.sh` | Deleting an action, a trigger, an auth profile or a config field |
 | `ask-linked-account.sh` | Creating a linked account or a connect link |
+| `ask-test-connection.sh` | Choosing whether tests as a linked account use an app's sandbox or the live app (in a project, only the tests there) |
 | `ask-project-change.sh` | Publishing a project, replacing its pages or importing a workflow into it |
 | `ask-portal-branding.sh` | Changing the hosted portal's colour or logo |
 | `ask-review-learnings.sh` | Approving or rejecting learning drafts |

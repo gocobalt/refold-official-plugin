@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "refold",
   "displayName": "Refold",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "description": "Refold from Claude Code: build workflows, analyse executions, map fields and build connectors with the Refold agents' own tools, gates and session memory.",
   "author": {
     "name": "Refold"
