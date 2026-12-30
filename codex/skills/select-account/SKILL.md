@@ -13,7 +13,7 @@ Input: $ARGUMENTS (the words given with this command; where none were filled in 
 or part of one: exactly one match → `SET_LINKED_ACCOUNT action=SELECT linked_account_id=<id>` and confirm. Several or
 none → show the list and ask; no input → show the list and ask. The choice is the session's — the
 mapping and connector tools use it too. Never pick an account the user did not confirm: whose data a
-test touches is their call. If the list fails (a backend error), say so and suggest `$refold:doctor`.
+test touches is their call. If the list fails (a backend error), say so with its message and stop.
 
 An app that has a sandbox (a safe copy with test data, no sign-in needed) can be tested on it: ask the
 user, then `SET_LINKED_ACCOUNT action=SELECT_PROFILE application_slug=<slug> auth_profile=sandbox`, and

@@ -105,6 +105,13 @@ Codex waits about a second for a plugin's MCP server unless the turn names one o
 that asks for Refold without `$refold:…` can start before the tools are listed. Name the skill, or raise
 `mcp_optional_startup_grace_ms` in `~/.codex/config.toml`.
 
+### ChatGPT
+
+ChatGPT takes a plugin as an uploaded zip (**Plugins > Add**). Each deployment serves its own at
+`<deployment>/mcp/plugin/_catalog/chatgpt-plugin.zip`, which Refold → Integrations → Build with agents links to. It is
+what Codex gets, less the skills that need a terminal (`connect`, `doctor`, `upgrade`), with the manifests written the
+way ChatGPT's upload takes them (`PluginCatalog.chatgpt_plugin` in the AI service).
+
 There is deliberately no root `plugin.json` (the Agent Plugins format): Codex reads it first and then shows
 at most 64 KB of a plugin's MCP tool schemas, a small part of Refold's.
 
