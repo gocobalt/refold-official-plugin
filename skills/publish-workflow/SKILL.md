@@ -6,7 +6,7 @@ argument-hint: "<workflow name or id> [version note]"
 
 # Refold — publish a workflow
 
-Input: $ARGUMENTS — the workflow, then an optional version note (the words after the workflow). When Claude started
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request) — the workflow, then an optional version note (the words after the workflow). When Claude started
 this skill rather than the user typing it, the input may be empty or partial: take the workflow from the conversation
 when it names one, and otherwise handle it as below. The request to publish, from the user or another skill, is
 never step 2's yes: ask for it every time.
@@ -28,7 +28,7 @@ Then `SET_CONTEXT target=workflow:<id>` and confirm the name in your reply.
    days=1 include_test_instances=true`: if the latest test run of this draft failed, or none exists,
    stop and point at `/refold:test-workflow`.
 2. Show what will go live (draft vs current published version, the note — ask for one if none was
-   given) and ask for an explicit yes with `AskUserQuestion` (one yes/no question; or ask in the
+   given) and ask for an explicit yes with `AskUserQuestion` (in another agent, its own way of asking the user) (one yes/no question; or ask in the
    conversation). No yes, no publish.
 3. `EDIT_WORKFLOW_VERSION action=PUBLISH description=<note>`. Report the new version.
 

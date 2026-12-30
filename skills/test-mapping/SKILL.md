@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Refold — test a mapping
 
-Input: $ARGUMENTS — the workflow, then the sample (inline JSON/CSV, or a file path).
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request) — the workflow, then the sample (inline JSON/CSV, or a file path).
 
 ## Which workflow
 `$ARGUMENTS` may be an id, a name, a few words, or nothing — handle all four:

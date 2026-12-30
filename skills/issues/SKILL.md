@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Refold — issues
 
-Input: $ARGUMENTS — a scope, then optionally a window. An Issue is one error (failing node type + message)
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request) — a scope, then optionally a window. An Issue is one error (failing node type + message)
 counted across every run that hit it.
 
 ## Scope

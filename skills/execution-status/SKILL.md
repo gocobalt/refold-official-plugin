@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Refold — execution status
 
-Input: $ARGUMENTS — a run id, or a workflow (name or id) whose latest run to show.
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request) — a run id, or a workflow (name or id) whose latest run to show.
 
 ## Which run
 - a 24-character hex token → `SET_CONTEXT target=run:<id>`. If the server says it is

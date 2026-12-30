@@ -24,5 +24,5 @@ SEARCH_INDEX, read_file, write_file and edit_file. Never ask the user anything. 
    `/<kind>/<app>/<name>.md`. Never write under `/orgs/`: that is where a search shows documents that
    already exist. A bounce returns the reason: fix it and write once more, then give up on that finding.
 
-Answer with only these lines: one per saved path, each marked "pending review", and one per dropped
-finding with its reason.
+Answer with only these lines: one per saved path, with the kind and id Refold answered for it, each marked
+"pending review", and one per dropped finding with its reason.

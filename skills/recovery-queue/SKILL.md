@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Refold — recovery queue
 
-Input: $ARGUMENTS — a workflow (name or id) or a run id, then optionally a status (`new`, `in_progress`,
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request) — a workflow (name or id) or a run id, then optionally a status (`new`, `in_progress`,
 `resolved`, `failed`).
 
 ## Which workflow or run

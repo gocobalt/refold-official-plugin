@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Refold — select an account
 
-Input: $ARGUMENTS
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request)
 
 `MANAGE_LINKED_ACCOUNT action=LIST` (id, name, environment). The input may be an id, a name,
 or part of one: exactly one match → `SET_LINKED_ACCOUNT action=SELECT linked_account_id=<id>` and confirm. Several or

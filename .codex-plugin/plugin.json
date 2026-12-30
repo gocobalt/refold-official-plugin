@@ -1,0 +1,36 @@
+{
+  "name": "refold",
+  "version": "1.8.0",
+  "description": "Refold from your coding agent: build workflows, analyse executions, map fields and build connectors with the Refold agents' own tools, gates and session memory.",
+  "author": {
+    "name": "Refold"
+  },
+  "homepage": "https://refold.ai",
+  "license": "MIT",
+  "keywords": [
+    "refold",
+    "workflow",
+    "integration",
+    "builder",
+    "analysis",
+    "mapping",
+    "connector",
+    "mcp"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json",
+  "hooks": [],
+  "interface": {
+    "displayName": "Refold",
+    "shortDescription": "Build, test and fix Refold integration workflows",
+    "longDescription": "Plan, build, test and publish Refold workflows; diagnose failed executions and work the recovery queue; map fields; build connectors and train App Studio — over Refold's own tools, with each agent's gates and session memory. Sign in with your Refold account the first time a tool runs.",
+    "developerName": "Refold",
+    "category": "Developer Tools",
+    "websiteUrl": "https://refold.ai",
+    "privacyPolicyUrl": "https://www.refold.ai/privacy-policy",
+    "defaultPrompt": "Use $refold:status to show what this Refold session is working on.",
+    "brandColor": "#0A5CFF",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/logo.svg"
+  }
+}

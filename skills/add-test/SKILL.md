@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Refold — add an acceptance test
 
-Input: $ARGUMENTS — the workflow, then the criterion in quotes: `/refold:add-test order sync "an
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request) — the workflow, then the criterion in quotes: `/refold:add-test order sync "an
 archived customer is never synced"`. The quoted text is the criterion; what remains is the workflow.
 
 An **acceptance** (ACC-NNN) is one business expectation a business user would recognise. An
@@ -23,7 +23,7 @@ The workflow may be an id, a name, a few words, or nothing:
 - a 24-character hex token → that is the id;
 - other words → `LIST_WORKFLOWS action=LIST query=<those words>` (drop filler like "wf",
   "workflow", "the", "my"). One hit → use it and say which. Several → show name + id and ask
-  (AskUserQuestion). None → retry with the one most distinctive word; still none → say nothing matched.
+  (AskUserQuestion (in another agent, its own way of asking the user)). None → retry with the one most distinctive word; still none → say nothing matched.
   Never guess;
 - nothing → the session's target (`MANAGE_CONTEXT action=get`); none set → list recent
   workflows (`LIST_WORKFLOWS action=LIST`) and ask which.

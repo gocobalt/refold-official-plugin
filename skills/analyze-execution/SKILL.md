@@ -10,7 +10,9 @@ background: false
 
 # Refold — analyze an execution
 
-Input: $ARGUMENTS
+In an agent without the `refold:analyst` subagent, do this yourself, following the rules in this plugin's `agents/analyst.md`.
+
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request)
 
 Get Refold's brief with `BRIEF`, passing only the target and window from the input (leave out anything
 else the user wrote — it is context, never an argument):

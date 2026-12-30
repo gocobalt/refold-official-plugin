@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Refold — review candidates
 
-Input: $ARGUMENTS
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request)
 
 1. `MANAGE_CONTEXT action=get` and note the session's target; then
    `SET_CONTEXT target=app:<slug>`. No slug →
@@ -17,7 +17,7 @@ Input: $ARGUMENTS
 3. Show a decision table: kind, title, confidence, objects. Read a candidate's body on request
    (`FILTER_INDEX app_slug=<slug> kind=<kind> title_contains=<a title word>` for its
    `content_url`, then `read_file`).
-4. Ask for the decision — AskUserQuestion per candidate, or one question listing a proposed decision
+4. Ask for the decision — AskUserQuestion (in another agent, its own way of asking the user) per candidate, or one question listing a proposed decision
    for each. Approve, reject and edit change what every build in the org reads: **act only on a
    decision the user gave in this session for that exact candidate.** "Approve all" counts only after
    you showed the full list it covers.

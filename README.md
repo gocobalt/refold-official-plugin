@@ -44,7 +44,7 @@ Each starts with `/refold:`. Claude Code shows its arguments as you type.
 | **Acceptance Testing** (org members, where turned on) | `generate-tests` writes criteria and evidence · `add-test` adds one criterion · `rebuild-evidence` updates evidence after a change · `run-tests` runs it and gives verdicts · `test-report` shows a report |
 | **Workflow Testing** (org members, where turned on) | `workflow-test-cases` writes test cases from the workflow's specification and code, and runs one only when you ask |
 | **Knowledge and documents** | `search-knowledge` searches your library and memory · `load-skill` loads a library skill · `save-playbook` (formerly `save-memory`) saves an org-wide rule · `save-skill` saves an app finding for review · `capture-learnings` proposes findings from this session · `remember` saves a note as typed · `documents` shows or writes project documents |
-| **Session and setup** | `select-workflow` and `select-account` set what Claude works on and runs as · `status` shows them · `connect` checks the sign-in · `doctor` diagnoses problems and gives the fix |
+| **Session and setup** | `select-workflow` and `select-account` set what Claude works on and runs as · `status` shows them · `connect` checks the sign-in · `doctor` diagnoses problems and gives the fix · `upgrade` updates the plugin when your deployment serves a newer one |
 
 ## Subagents
 
@@ -60,6 +60,62 @@ Claude hands work to these; each works only on the target it is given.
 | `refold:workflow-template-finder` | Finds similar workflows; read only |
 | `refold:auto-learning` | Saves what a session proved about an app, as drafts, in the background |
 
+## Codex
+
+The same skills and MCP server work in Codex. `.codex-plugin/plugin.json` and `mcp.json` sit beside Claude's
+`.claude-plugin/` and `.mcp.json`; Codex connects to `<deployment>/mcp/plugin/agent`, so the server words its
+tools for it (no `AskUserQuestion` or `TodoWrite` there), and it skips `hooks/` and `scripts/`, which speak
+Claude Code's protocol.
+
+From GitHub (Refold cloud at `https://app.refold.ai`):
+
+```
+codex plugin marketplace add gocobalt/refold-official-plugin
+codex plugin add refold@refold-official
+codex mcp login refold
+```
+
+From your own deployment: Codex installs a marketplace from a folder or a git repo, not a URL, so each deployment
+serves a script that downloads its bundle, installs the plugin and signs in (Refold → Integrations → Build with
+agents → Codex prints it):
+
+```
+curl -fsSL <deployment>/mcp/plugin/_catalog/codex-install.sh | sh
+```
+
+`codex mcp login` opens Refold in the browser: pick the workspace and approve, as in Claude. On a tagged
+deployment the marketplace and server carry the tag (`refold@refold-uat`, `codex mcp login refold-uat`).
+Commands are skills there, invoked as `$refold:build`, `$refold:health` and so on; the ones Claude never
+starts on its own aren't picked up unasked in Codex either (`agents/openai.yaml` beside each). Codex runs no
+hooks, so Refold's server asks instead: a call the `PreToolUse` hook would confirm is refused once with a token,
+and the agent asks you before sending it back. A plan's approval works the same way: `GEN_DOC` gives the agent a
+token, and the build it starts after your yes passes it, which records the approval on the plan with your email.
+
+Learning needs no hooks there: Refold's server opens its introduction with the learning rule (the part Codex
+always shows its model), adds the reminders the hooks would give to the end of a tool's result, and the agent starts `$refold:learn`. Findings wait for review as drafts (the server takes at most three
+hand-offs a session, and only after it served the rubric) and what you stated goes to the project's memory, as in
+Claude Code. After Codex compacts a conversation, the next Refold call brings the target's memory back. Your answers
+to the agent's questions go to the workflow's decision log through `RECORD_ANSWERS`, which the agent calls;
+`$refold:remember` works too. Turning Auto Learning off in Refold (**Settings > Agent configuration**) stops
+learning; `auto_learning` is a Claude Code setting.
+Each Codex conversation keeps its own Refold session (target and defaults), told apart by the conversation id Codex
+puts on each call. A Codex that sends none shares one session between its windows: pass `target=` on each call there.
+
+Codex waits about a second for a plugin's MCP server unless the turn names one of its skills: a first message
+that asks for Refold without `$refold:…` can start before the tools are listed. Name the skill, or raise
+`mcp_optional_startup_grace_ms` in `~/.codex/config.toml`.
+
+There is deliberately no root `plugin.json` (the Agent Plugins format): Codex reads it first and then shows
+at most 64 KB of a plugin's MCP tool schemas, a small part of Refold's.
+
+## Updating
+
+`/refold:upgrade` in Claude Code or `$refold:upgrade` in Codex compares the installed version with the one your
+deployment serves and, when it is newer, updates: in Claude Code `claude plugin marketplace update <marketplace>`
+then `claude plugin update refold@<marketplace>` (restart Claude Code); in Codex installed from GitHub
+`codex plugin marketplace upgrade refold-official` then `codex plugin add refold@refold-official`, otherwise the
+install script again, as `| sh -s -- upgrade`. Both keep the sign-in (start a new Codex session).
+
 ## What the plugin runs, sends and stores
 
 This is the whole list. The plugin sends no analytics or telemetry.
@@ -67,11 +123,12 @@ This is the whole list. The plugin sends no analytics or telemetry.
 ### Network
 
 The plugin talks to one place: the Refold deployment it was installed from (the URL in `.mcp.json`, by default
-`https://api.refold.ai`).
+`https://app.refold.ai`).
 
 | Destination | When | What is sent |
 |---|---|---|
 | `<deployment>/mcp/plugin/<server id>` (the MCP server in `.mcp.json`) | Every Refold tool call | The tool's name and arguments: the workflow, run, connector, mapping or app it works on, and the code, files or payloads you asked Claude to write. An `X-Refold-Session` header and Claude's own sign-in go with it. |
+| `<deployment>/mcp/plugin/_catalog/marketplace.json` | `/refold:upgrade` | Nothing: it reads the version the deployment serves. |
 
 Claude handles the sign-in and keeps the token; the plugin's scripts cannot read it.
 
@@ -166,6 +223,10 @@ nothing, runs only `grep` and `printf`, and never allows a call.
 | `ask-portal-branding.sh` | Changing the hosted portal's colour or logo |
 | `ask-review-learnings.sh` | Approving or rejecting learning drafts |
 
+When you run `/refold:upgrade`, Claude runs `curl -fsSL <deployment>/mcp/plugin/_catalog/marketplace.json`, then
+`claude plugin marketplace update <marketplace>` and `claude plugin update refold@<marketplace>`: it compares the installed
+version with the deployment's and, when it is newer, updates the plugin.
+
 ### Files written on your machine
 
 All are under `~/.refold`. Delete that folder to remove everything the plugin stored.
@@ -178,6 +239,11 @@ All are under `~/.refold`. Delete that folder to remove everything the plugin st
 | `~/.refold/plugin.log` | Hook activity, only when `REFOLD_DEBUG=1` is set. |
 
 Each file is written through a temporary file in the same folder (`.learning.*.tmp`, `.window.*.tmp`, `.session-id.*.tmp`).
+
+In Codex the plugin runs no hooks or scripts and writes nothing itself: Codex calls `<deployment>/mcp/plugin/agent`
+with its own sign-in. The install script (`codex-install.sh`, above) unpacks the plugin under
+`~/.refold/codex/<marketplace>` and runs `codex plugin marketplace add`, `codex plugin add` and `codex mcp login`;
+`$refold:upgrade` runs it again.
 
 ## Support, privacy and license
 

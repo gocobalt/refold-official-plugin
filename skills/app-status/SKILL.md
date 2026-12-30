@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Refold — app status
 
-Input: $ARGUMENTS
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request)
 
 No slug → `APP_STUDIO_RUN action=list_apps` and show every enabled app with its coverage.
 

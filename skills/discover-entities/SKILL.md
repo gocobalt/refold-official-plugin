@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Refold — discover objects
 
-Input: $ARGUMENTS
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request)
 
 1. The app: `SET_CONTEXT target=app:<slug>`, then
    `EDIT_APP_STUDIO_RUN action=start`. No slug → `APP_STUDIO_RUN action=list_apps` and ask; `success: false` →
@@ -16,7 +16,7 @@ Input: $ARGUMENTS
    (`object_id` + `name`) is what is already registered, `objects_pending` what is parked. Read the ingested documents (`ls`, `grep`,
    `read_file`; subagents in parallel for a large set) and build the real inventory: each
    business object the app exposes, one line on what it is, and which document covers it.
-3. Show the inventory as a table and ask — AskUserQuestion, `multiSelect: true` — which to cover.
+3. Show the inventory as a table and ask — AskUserQuestion (in another agent, its own way of asking the user), `multiSelect: true` — which to cover.
    Already-registered objects are listed but not offered again. A question takes at most four options
    and a call four questions: up to 16 objects in groups of four; more → ask for the picks by name.
 4. Register **only the picks**: `LEDGER_ADD kind=object object_id=<snake_case>

@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Refold — workflow status
 
-Input: $ARGUMENTS
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request)
 
 ## Which workflow
 `$ARGUMENTS` may be an id, a name, a few words, or nothing — handle all four:

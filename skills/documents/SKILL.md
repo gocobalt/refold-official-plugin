@@ -6,7 +6,7 @@ argument-hint: "[workflow or project] [which document]"
 
 # Refold — project documents
 
-Input: $ARGUMENTS. When Claude started this skill the input may be partial: take the workflow or project from the
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request). When the agent started this skill the input may be partial: take the workflow or project from the
 conversation, or the session's target (`MANAGE_CONTEXT action=get`). Neither → ask which.
 
 ## Show one
@@ -24,7 +24,7 @@ paste a long document whole.
 
 ## Write one
 Read `/refold/playbook/docs/project-documents.md`: which document to write when, its path under `/artifacts`, and its
-sections. Then `write_file` it there. It is saved to the project's Documents, and Claude shows a button that opens it.
+sections. Then `write_file` it there. It is saved to the project's Documents, and Claude Code shows a button that opens it.
 - Write facts you checked or the user gave you, each with where it came from. Leave an open question as a question.
 - Change a document this session wrote instead of adding a second one on the same subject.
 - Never write a secret, a token or a customer's personal data into a document.

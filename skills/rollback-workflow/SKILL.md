@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Refold — roll back a workflow
 
-Input: $ARGUMENTS — the workflow, then optionally a version number (the last token when it is a number).
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request) — the workflow, then optionally a version number (the last token when it is a number).
 
 ## Which workflow
 `$ARGUMENTS` may be an id, a name, a few words, or nothing — handle all four:

@@ -2,12 +2,14 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "refold",
   "displayName": "Refold",
-  "version": "1.7.1",
+  "version": "1.8.0",
   "description": "Refold from Claude Code: build workflows, analyse executions, map fields and build connectors with the Refold agents' own tools, gates and session memory.",
   "author": {
     "name": "Refold"
   },
   "license": "MIT",
+  "homepage": "https://refold.ai",
+  "documentationUrl": "https://docs.refold.ai",
   "privacyPolicyUrl": "https://www.refold.ai/privacy-policy",
   "keywords": [
     "refold",

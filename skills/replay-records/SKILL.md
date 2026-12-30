@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Refold — replay records
 
-Input: $ARGUMENTS — a workflow (name or id), then one or more record ids.
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request) — a workflow (name or id), then one or more record ids.
 
 ## Which workflow and records
 - the workflow: a 24-character hex id or words → `LIST_WORKFLOWS action=LIST query=<words>`
@@ -30,7 +30,7 @@ Anything else is not ready: say why and point to `/refold:correct-record` (bad d
 
 ## Replay
 1. Show the ready records (id, queue, staged correction or as-is, error class) and ask with
-   `AskUserQuestion`: replay them, pick some, or cancel. Replay nothing without a yes.
+   `AskUserQuestion` (in another agent, its own way of asking the user): replay them, pick some, or cancel. Replay nothing without a yes.
 2. On yes: `resolve_dlq_message dlq_id=<id> message_id=<record id>`, one record per call,
    in order. Stop at the first error and report it — do not retry.
 

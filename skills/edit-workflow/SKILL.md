@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Refold — edit a workflow
 
-Input: $ARGUMENTS — the workflow first, then the change. Both may be prose ("salesforce contacts
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request) — the workflow first, then the change. Both may be prose ("salesforce contacts
 workflow: also sync phone"). No change stated → target the workflow, then ask what to change.
 
 ## Which workflow
@@ -28,8 +28,9 @@ Then `SET_CONTEXT target=workflow:<id>` and confirm the name in your reply.
    the code: never overwrite someone's edit.
 2. Read `/workspace/workflow.ts` and `/workspace/spec.md` (`read_file`) before editing.
 3. When the change alters behaviour, update `/workspace/spec.md` first, save it with `GEN_DOC`, and ask the exact
-   question it returns (`AskUserQuestion`, options `Approve` and `Request changes`). Then the code with
-   `edit_file` — smallest diff that does the job — and `GENERATE_CODE`.
+   question it returns (`AskUserQuestion` (in another agent, its own way of asking the user), options `Approve` and `Request changes`). Then the code with
+   `edit_file` — smallest diff that does the job — and `GENERATE_CODE` (in another agent, with the `confirm_token`
+   `GEN_DOC`'s note gave, once the user approved).
 4. Verify the changed node(s) with `RUN_NODE_IN_WORKFLOW`; a whole-workflow run only when the
    change touches the trigger or several nodes.
 

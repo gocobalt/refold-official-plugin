@@ -10,7 +10,9 @@ background: false
 
 # Refold — find workflow templates
 
-Request: $ARGUMENTS
+In an agent without the `refold:workflow-template-finder` subagent, do this yourself, following the rules in this plugin's `agents/workflow-template-finder.md`.
+
+Request: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request)
 
 A template is an existing workflow in this org. This command only finds, reads and compares them, with the builder tools. It never copies, creates or changes a workflow and never sets the session context or passes a target. It judges a workflow by its name, description and code, never by another build's spec: an agent sees only its own session's artifacts.
 

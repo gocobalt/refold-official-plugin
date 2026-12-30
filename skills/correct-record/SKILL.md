@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Refold — correct a record
 
-Input: $ARGUMENTS — a workflow (name or id), a record id, then optionally what to change.
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request) — a workflow (name or id), a record id, then optionally what to change.
 
 ## Which workflow and record
 - the workflow: a 24-character hex id or words → `LIST_WORKFLOWS action=LIST query=<words>`
@@ -26,7 +26,7 @@ is `/refold:fix-execution`, and the record is replayed after it is published.
 ## Correct
 1. The corrected payload: the user's correction when given, otherwise the smallest change the playbook
    and the error call for. Change only the fields at fault; keep everything else byte for byte.
-2. Show the change as a field-by-field diff (before → after) and ask with `AskUserQuestion`: stage it,
+2. Show the change as a field-by-field diff (before → after) and ask with `AskUserQuestion` (in another agent, its own way of asking the user): stage it,
    edit it, or cancel. Stage nothing without a yes.
 3. On yes: `set_dlq_analyses` with the diagnosis (title, issue, suggested_fix, confidence,
    error_class), then `update_dlq_message dlq_id=<id> message_id=<record id>

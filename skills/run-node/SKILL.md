@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Refold — run one node
 
-Input: $ARGUMENTS — the workflow, then the node, then an optional input. All of it may be prose
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request) — the workflow, then the node, then an optional input. All of it may be prose
 ("salesforce wf get contact"): decide which words name the workflow and which the node; when it is
 not obvious, resolve the workflow first and let its node list settle the rest.
 

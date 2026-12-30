@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Refold — add a question
 
-Input: $ARGUMENTS
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request)
 
 A question here is the user's own requirement — anything the training must answer that the checklist
 does not ask ("does the API expose an audit trail of approvals?", "how are multi-currency invoices

@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Refold — save a finding
 
-Input: $ARGUMENTS
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request)
 
 A library artifact is **how an application behaves**, observed in this session or stated by the user.
 How the org wants things built is a playbook — `/refold:save-playbook`.
@@ -30,7 +30,7 @@ How the org wants things built is a playbook — `/refold:save-playbook`.
    training agents — this command does ask). Set `confidence_score` by the source: a document or vendor
    page from its table; a fact this session verified with a live call may take `0.9`. A pattern's
    `pattern_source` says how it was found (`error_fix`, `user_correction`, `conversation`). Draft the
-   artifact, then ask to confirm (AskUserQuestion: `Write it`, `Change something`, `Skip`) and put the draft
+   artifact, then ask to confirm (AskUserQuestion (in another agent, its own way of asking the user): `Write it`, `Change something`, `Skip`) and put the draft
    in the question's own text: the whole file (frontmatter + body), or for a patch each changed passage, old
    and new. The first line is the question with the path, the draft starts below it. The user sees only
    the question, so a path, a summary or "the draft above" shows them nothing.

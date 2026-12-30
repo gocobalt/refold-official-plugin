@@ -6,7 +6,7 @@ argument-hint: "<run id | issue hashkey | workflow name or id [24h | 7d | from..
 
 # Refold — fix an execution
 
-Input: $ARGUMENTS
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request)
 
 When Claude started this skill rather than the user typing it, the input may be empty or partial: take the run id,
 Issue or workflow from the conversation when it names one. Step 3's question (which fixes to apply) is asked of the user
@@ -20,7 +20,7 @@ else the user wrote — it is context, never an argument):
 `fresh=true` only when the input has `--fresh`. With no target in the input, call it with none: the server briefs
 the session's current target.
 
-Two agents, in order: `refold:analyst` diagnoses, `refold:fixer` changes the workflow's draft. You route
+Two agents, in order: `refold:analyst` diagnoses, `refold:fixer` changes the workflow's draft (an agent without them does each step itself, following `agents/analyst.md` and then `agents/fixer.md`). You route
 between them and make no analysis or builder call of your own beyond the ones named here.
 
 ## 1. Diagnose

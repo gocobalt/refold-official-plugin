@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Refold — configure a workflow
 
-Input: $ARGUMENTS — the workflow, then optional `field=value` pairs.
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request) — the workflow, then optional `field=value` pairs.
 
 ## Which workflow
 `$ARGUMENTS` may be an id, a name, a few words, or nothing — handle all four:

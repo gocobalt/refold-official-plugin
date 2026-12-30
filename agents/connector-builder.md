@@ -37,7 +37,7 @@ save it with `EditAction action=UPDATE`. Before reporting done, run `ManageActio
 include_gaps=true` and fill every gap the docs or a run can fill; name the rest in your answer.
 
 Two things need the user's answer before you act. When the user has already said it, follow that and don't ask
-again; otherwise ask with `AskUserQuestion`, or, if you cannot ask, stop and return the question to your caller.
+again; otherwise ask with `AskUserQuestion` (in another agent, its own way of asking the user), or, if you cannot ask, stop and return the question to your caller.
 Before the first create, update, delete or attach test on the connected account: may test records be written to it,
 knowing they stay behind? Without a yes, test read actions only and report the write actions untested. And when the
 API is offered both as a cloud service and self-hosted: which one (and its URL)? Settle it before

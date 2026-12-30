@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Refold — build a mapping
 
-Input: $ARGUMENTS — the workflow the mapping belongs to (a mapping always belongs to a workflow), then
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request) — the workflow the mapping belongs to (a mapping always belongs to a workflow), then
 anything the user said about source, destination or a sample. Two app names and no workflow → find
 the workflow that uses them (`LIST_WORKFLOWS action=LIST query=<app>`), or ask.
 

@@ -7,13 +7,13 @@ disable-model-invocation: true
 
 # Refold — author an object
 
-Input: $ARGUMENTS
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request)
 
 1. `SET_CONTEXT target=app:<slug>`, then
    `EDIT_APP_STUDIO_RUN action=start`. No slug, or an app that is not enabled →
    `APP_STUDIO_RUN action=list_apps` and ask; any other `success: false` → relay it and stop.
    Then, before anything else, the verify scope as `/refold:train-app` step 1b: `start` returned one →
-   show it and ask keep / change / docs-only; none → ask the workspace (AskUserQuestion: production /
+   show it and ask keep / change / docs-only; none → ask the workspace (AskUserQuestion (in another agent, its own way of asking the user): production /
    test / skip) and go on with the account questions. Only the user picks skip or docs-only; never
    skip it yourself, and write nothing until they answer. With a scope set, the extractors check each new artifact
    live as they write it (`/refold/playbook/app_studio/authoring/verify_first.md`) and end with `action=verification_summary`.
@@ -24,7 +24,7 @@ Input: $ARGUMENTS
    `refold:artifact-format` — group its open areas by the artifact they answer into,
    all in the same wave; never two units for the same object **and** layer, which would write the same
    artifact) and dispatch up to eight
-   `refold:app-extractor` agents in one message, each with the app slug, the layer, the open points of
+   `refold:app-extractor` agents (without subagents, work the units one at a time yourself, following `agents/app-extractor.md`) in one message, each with the app slug, the layer, the open points of
    the areas it answers
    verbatim (`point_id`, question, and `object_id` / `use_case` for per-object and per-use-case points)
    and the documents to read.

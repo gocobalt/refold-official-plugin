@@ -6,7 +6,7 @@ argument-hint: "<workflow name or id> [payload JSON]"
 
 # Refold — test a workflow
 
-Input: $ARGUMENTS — the workflow, then an optional payload (JSON after the workflow words). When Claude started
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request) — the workflow, then an optional payload (JSON after the workflow words). When Claude started
 this skill rather than the user typing it, the input may be empty or partial: take the workflow and payload from the
 conversation when it names them, and otherwise handle it as below.
 

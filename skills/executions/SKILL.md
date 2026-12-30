@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Refold — executions
 
-Input: $ARGUMENTS — a workflow, then optionally a status (`failed`/`errored`, `completed`, `running`,
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request) — a workflow, then optionally a status (`failed`/`errored`, `completed`, `running`,
 `timed out`, …) and a window.
 
 ## Which workflow

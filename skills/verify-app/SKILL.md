@@ -7,14 +7,14 @@ disable-model-invocation: true
 
 # Refold — verify an app
 
-Input: $ARGUMENTS
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request)
 
 Read `/refold/playbook/app_studio/verification/verification_loop.md` with `read_file` and
 follow it — it holds the scope rules, the per-endpoint calls, how to read each result and the evidence
 format. This command authors nothing: it checks App Studio artifacts that already exist.
 
 1. **The app.** `APP_STUDIO_RUN action=list_apps`. Match the slug; no slug or no match →
-   show the enabled apps and ask (AskUserQuestion). Never guess a slug. Then
+   show the enabled apps and ask (AskUserQuestion (in another agent, its own way of asking the user)). Never guess a slug. Then
    `SET_CONTEXT target=app:<slug>`.
 2. **Scope.** `APP_STUDIO_RUN action=list_workspaces` → ask the workspace (AskUserQuestion:
    production / test) → `action=list_accounts environment=<ws>` and show the status table. An `expired`

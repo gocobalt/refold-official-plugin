@@ -10,7 +10,9 @@ background: false
 
 # Refold — mapping status
 
-Input: $ARGUMENTS
+In an agent without the `refold:mapper` subagent, do this yourself, following the rules in this plugin's `agents/mapper.md`.
+
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request)
 
 ## Which workflow
 `$ARGUMENTS` may be an id, a name, a few words, or nothing — handle all four:

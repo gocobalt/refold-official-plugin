@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Refold — acceptance test report
 
-Input: $ARGUMENTS — the workflow, then optionally a report id. No report id → the latest completed
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request) — the workflow, then optionally a report id. No report id → the latest completed
 report.
 
 A report holds one verdict per **acceptance** (ACC-NNN, a business expectation): MET, FAILED or NOT
@@ -25,7 +25,7 @@ A workflow id and a report id are both 24-character hex tokens:
 The workflow may be an id, a name, a few words, or nothing:
 - other words → `LIST_WORKFLOWS action=LIST query=<those words>` (drop filler like "wf",
   "workflow", "the", "my"). One hit → use it and say which. Several → show name + id and ask
-  (AskUserQuestion). None → retry with the one most distinctive word; still none → say nothing matched.
+  (AskUserQuestion (in another agent, its own way of asking the user)). None → retry with the one most distinctive word; still none → say nothing matched.
   Never guess;
 - nothing → the session's target (`MANAGE_CONTEXT action=get`); none set → list recent
   workflows (`LIST_WORKFLOWS action=LIST`) and ask which.

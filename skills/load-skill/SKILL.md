@@ -6,7 +6,7 @@ argument-hint: "<skill name, app slug or path>"
 
 # Refold — load a skill
 
-Input: $ARGUMENTS
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request)
 
 Use the session's target (an agent passes its own `target=`) and never switch it.
 

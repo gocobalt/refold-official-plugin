@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Refold — add an object
 
-Input: $ARGUMENTS
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request)
 
 1. `SET_CONTEXT target=app:<slug>`, then
    `EDIT_APP_STUDIO_RUN action=start`. No slug, or an app that is not enabled →

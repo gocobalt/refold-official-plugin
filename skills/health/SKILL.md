@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Refold — health
 
-Input: $ARGUMENTS — a scope, then optionally a window.
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request) — a scope, then optionally a window.
 
 ## Scope
 - a workflow (a 24-character hex id, or words) → `LIST_WORKFLOWS action=LIST query=<words>`

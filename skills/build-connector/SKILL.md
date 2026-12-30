@@ -6,7 +6,7 @@ argument-hint: "<API name or docs URL> | <existing app or connector slug>"
 
 # Refold — build a connector
 
-Request: $ARGUMENTS
+Request: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request)
 
 When Claude started this skill rather than the user typing it, the input may be empty or partial: take it from the conversation, and ask the user for what it still leaves open. Every confirmation below (the action list, write tests,
 credentials, deletes) is asked of the user however this skill started.
@@ -27,7 +27,7 @@ a linked-account token — say so and stop.
   and auth scheme. Its result names the slug; the session follows it.
 - An API offered both as a cloud service and self-hosted (its docs give a cloud base URL and say
   self-hosted instances use their own) → before `EditConnector action=SETUP`, unless the user has already
-  said which, ask with `AskUserQuestion`: cloud, or self-hosted (and its URL)? Never assume cloud.
+  said which, ask with `AskUserQuestion` (in another agent, its own way of asking the user): cloud, or self-hosted (and its URL)? Never assume cloud.
 
 ## 1. Research
 

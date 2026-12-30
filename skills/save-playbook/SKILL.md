@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Refold — save a playbook
 
-Input: $ARGUMENTS
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request)
 
 A playbook is **how this org builds**, stated by a person: "wrap every write node in try/catch and route
 failures to the DLQ". It is read at the start of every build and outranks Refold's defaults. A fact about
@@ -18,7 +18,7 @@ how an application behaves is not a playbook — that is `/refold:save-skill`.
 2. Dedup: `SEARCH_INDEX query=<the rule> app_slug=org`. A playbook that already says it → show it
    and stop. One that says something close → show both and ask: update that one or add a new one.
 3. Show what will be saved — a kebab-case name, a one-line description, the rule in the user's own
-   words — and ask to confirm (AskUserQuestion).
+   words — and ask to confirm (AskUserQuestion (in another agent, its own way of asking the user)).
 4. `write_file /memory/<name>.md` with frontmatter `name`, `description` and
    `metadata: {type: playbook}`, then the rule. Updating → `edit_file` on the existing path.
 

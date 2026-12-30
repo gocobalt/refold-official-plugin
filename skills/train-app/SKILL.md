@@ -7,14 +7,17 @@ disable-model-invocation: true
 
 # Refold — train an app
 
-Input: $ARGUMENTS
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request)
 
 Everything you write lands in the org's library **pending review**; nothing goes live until a person
 approves it (`/refold:review-candidates`). Never write a fact the documents did not state.
 
+The Refold tools can still be loading when a turn starts (in Codex, its tool list may not have
+them yet): look again after a few seconds before telling the user they're missing.
+
 ## 1. The app
 `APP_STUDIO_RUN action=list_apps`. Match the slug the user gave against the list; no slug,
-or no match → show the enabled apps and ask (AskUserQuestion). Never guess a slug.
+or no match → show the enabled apps and ask (AskUserQuestion (in another agent, its own way of asking the user)). Never guess a slug.
 Then `SET_CONTEXT target=app:<slug>` and
 `EDIT_APP_STUDIO_RUN action=start` (include `coverage_types` only when the user named an app
 archetype: `record_crud`, `database_warehouse`, `file_content`, `event_ingestion`, `messaging_comm`,
@@ -68,7 +71,7 @@ Plan units by the artifact they will write: one object × one layer, the layer c
 knowledge-area crosswalk in `refold:artifact-format`, or one app-level area. **Fill the wave**: up to eight units across every open area and layer, all in the same
 wave. Never two units for the same object **and** layer in one wave — they would write the same
 artifact. Dispatch the
-`refold:app-extractor` agents **in one message**, each with: the app slug, the layer, the open points
+`refold:app-extractor` agents (without subagents, work the units one at a time yourself, following `agents/app-extractor.md`) **in one message**, each with: the app slug, the layer, the open points
 of the areas it answers verbatim (`point_id`, question, and `object_id` / `use_case` for per-object and per-use-case points),
 and which documents to read. With a verify scope, each extractor checks its own artifacts live as it
 writes them (`/refold/playbook/app_studio/authoring/verify_first.md`); tell each one the app's rate limit is shared by the wave.

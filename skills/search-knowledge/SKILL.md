@@ -6,7 +6,7 @@ argument-hint: "<what you are looking for> [app slug] [layer]"
 
 # Refold — search knowledge
 
-Input: $ARGUMENTS
+Input: $ARGUMENTS (the words given with this command; where none were filled in here, the user's request)
 
 Every search names one scope (`app_slug`, required): an app's library (no target needed), `refold` for
 Refold's own playbooks (nodes, workflow patterns, error resolution), `corpus` for the indexed vendor docs,
