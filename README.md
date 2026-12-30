@@ -249,4 +249,5 @@ with its own sign-in. The install script (`codex-install.sh`, above) unpacks the
 
 - **Product and security questions:** [support@refold.ai](mailto:support@refold.ai). For sign-in and connection problems, run `/refold:doctor` first.
 - **Privacy policy:** https://www.refold.ai/privacy-policy
+- **Terms of use:** https://www.refold.ai/terms-of-use
 - **License:** [MIT](LICENSE)

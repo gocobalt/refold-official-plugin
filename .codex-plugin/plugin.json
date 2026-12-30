@@ -1,6 +1,6 @@
 {
   "name": "refold",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "Refold from your coding agent: build workflows, analyse executions, map fields and build connectors with the Refold agents' own tools, gates and session memory.",
   "author": {
     "name": "Refold"
